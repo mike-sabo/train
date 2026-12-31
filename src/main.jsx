@@ -263,7 +263,7 @@ function App() {
     );
     await load();
     setNotice(
-      completed
+      completed && !log?.completed
         ? "Workout complete. Good work showing up."
         : selected > today
           ? "Planned weights and reps saved to your account."
