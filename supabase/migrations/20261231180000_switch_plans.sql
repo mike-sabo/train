@@ -32,6 +32,10 @@ begin
   if strpos(definition,previous_schedule)=0 or strpos(definition,previous_save)=0 then
     raise exception 'The scheduling or saving rules have changed. Review them before applying this migration.';
   end if;
-  execute replace(replace(definition,previous_schedule,switched_schedule),previous_save,switched_save);
+  -- The undo script keeps the save rule, so do not add it twice.
+  if strpos(definition,switched_save)=0 then
+    definition := replace(definition,previous_save,switched_save);
+  end if;
+  execute replace(definition,previous_schedule,switched_schedule);
 end;
 $migration$;

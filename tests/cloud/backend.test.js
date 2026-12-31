@@ -151,7 +151,7 @@ test("rule migrations can be undone and applied again", async (t) => {
   assert.equal(await definition(), migrated);
   await run("operations/undo_switch_plans.sql");
   assert.match(await definition(), /block overlaps an existing/);
-  assert.doesNotMatch(await definition(), /blockId/);
+  assert.match(await definition(), /blockId/);
   await run("migrations/20261231180000_switch_plans.sql");
   assert.equal(await definition(), migrated);
 });

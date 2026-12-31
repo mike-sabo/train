@@ -1,4 +1,5 @@
--- Undo 20261231180000_switch_plans. Switches already made are not reversed.
+-- Turn off plan switching from 20261231180000_switch_plans. Switches already made are not reversed,
+-- and saves still need the current block so older pages cannot overwrite newer weights.
 do $operation$
 declare
   definition text := pg_get_functiondef('public.tt_rpc(text,jsonb,text,text)'::regprocedure);
@@ -23,15 +24,10 @@ declare
       return tt_private.error(409,'This block overlaps an existing training block. Choose a later start date.');
     end if;
     insert into tt_private.blocks$rule$;
-  switched_save text := $rule$    if not found then return tt_private.error(400,'No training block is scheduled for this date.'); end if;
-    if (p_payload->>'blockId')::integer<>b.id then
-      return tt_private.error(409,'The plan for this day changed. Reload before saving again.');
-    end if;$rule$;
-  previous_save text := $rule$    if not found then return tt_private.error(400,'No training block is scheduled for this date.'); end if;$rule$;
 begin
-  if strpos(definition,switched_schedule)=0 or strpos(definition,switched_save)=0 then
-    raise exception 'The scheduling or saving rules have changed. Review them before undoing this migration.';
+  if strpos(definition,switched_schedule)=0 then
+    raise exception 'The scheduling rule has changed. Review it before undoing this migration.';
   end if;
-  execute replace(replace(definition,switched_schedule,previous_schedule),switched_save,previous_save);
+  execute replace(definition,switched_schedule,previous_schedule);
 end;
 $operation$;
