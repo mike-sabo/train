@@ -150,7 +150,7 @@ function App() {
   useEffect(() => {
     setDraft({});
     setDirty(false);
-  }, [selected, log, data.me.id, preview]);
+  }, [selected, block?.id, log, data.me.id, preview]);
   const historyContext = `${data.me.id}:${selected}:${preview}`;
   useEffect(() => {
     let active = true;
@@ -279,7 +279,12 @@ function App() {
     }
     await api(
       "/logs/" + selected,
-      { entries, completed, revision: log?.revision ?? 0 },
+      {
+        entries,
+        completed,
+        revision: log?.revision ?? 0,
+        blockId: block.id,
+      },
       "PUT",
     );
     await load();
@@ -1469,18 +1474,24 @@ function App() {
                       ...values,
                       weeks,
                       planKey: key(modal.plan),
-                      replace: replaced.length > 0,
+                      replaces: replaced.map((b) => b.id),
                     });
                     await load();
                     setModal(null);
-                    setNotice("Training block scheduled.");
+                    setNotice(
+                      replaced.length
+                        ? "Plan switched."
+                        : "Training block scheduled.",
+                    );
                   });
                 }}
                 fields={[
                   ["start", "Start date", "date", suggestedStart(modal.plan)],
                   ["weeks", "Number of weeks", "number", modal.plan.weeks],
                 ]}
-                button="Schedule block"
+                button={
+                  switchingTo(modal.plan) ? "Switch plans" : "Schedule block"
+                }
                 busy={busy}
               />
             )}

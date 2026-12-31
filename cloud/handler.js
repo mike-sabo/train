@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { planSchema, logSchema, dateSchema, today } from "../server/schema.js";
+import {
+  planSchema,
+  blockSchema,
+  logSchema,
+  dateSchema,
+  today,
+} from "../server/schema.js";
 import { historyFromRows } from "../server/history.js";
 import { themes } from "../shared/themes.js";
 
@@ -226,19 +232,7 @@ export function createHostedHandler({
       if (route === "POST /plans")
         return respond(await run("plan", planSchema.parse(body)));
       if (route === "POST /blocks")
-        return respond(
-          await run(
-            "block",
-            z
-              .object({
-                planKey: z.string().max(100),
-                start: dateSchema,
-                weeks: z.number().int().min(1).max(52),
-                replace: z.boolean().default(false),
-              })
-              .parse(body),
-          ),
-        );
+        return respond(await run("block", blockSchema.parse(body)));
       if (route.startsWith("POST /members/"))
         return respond(
           await run("revoke", {

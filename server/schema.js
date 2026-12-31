@@ -83,7 +83,17 @@ export function today() {
   }).format(new Date());
 }
 
+export const blockSchema = z.object({
+  planKey: z.string().max(100),
+  start: dateSchema,
+  weeks: z.number().int().min(1).max(52),
+  // IDs of the blocks the admin agreed to replace.
+  replaces: z.array(z.number().int()).max(100).default([]),
+});
+
 export const logSchema = z.object({
+  // Optional so pages opened before this field existed can still save.
+  blockId: z.number().int().optional(),
   revision: z.number().int().min(0),
   entries: z.record(
     z.string(),

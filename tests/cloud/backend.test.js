@@ -124,7 +124,7 @@ async function fixture(t) {
   };
 }
 
-test("skipped-exercise migration can be undone and applied again", async (t) => {
+test("rule migrations can be undone and applied again", async (t) => {
   const { db } = await fixture(t);
   const run = (file) => db.query(readFileSync(`supabase/${file}`, "utf8"));
   const definition = async () =>
@@ -137,6 +137,11 @@ test("skipped-exercise migration can be undone and applied again", async (t) => 
   await run("operations/undo_complete_with_skipped_exercises.sql");
   assert.match(await definition(), /Check off each exercise before/);
   await run("migrations/20261231120000_complete_with_skipped_exercises.sql");
+  assert.equal(await definition(), migrated);
+  await run("operations/undo_switch_plans.sql");
+  assert.match(await definition(), /block overlaps an existing/);
+  assert.doesNotMatch(await definition(), /blockId/);
+  await run("migrations/20261231180000_switch_plans.sql");
   assert.equal(await definition(), migrated);
 });
 
@@ -890,12 +895,27 @@ test("switching plans keeps earlier workouts and clears what was planned after t
   const switchDay = addDays(start, 16);
   const oldKey = "three-day-foundation@5";
   const newKey = "three-day-foundation@4";
-  for (const block of [
-    { planKey: oldKey, start, weeks: 8 },
-    { planKey: oldKey, start: addDays(start, 56), weeks: 8 },
-  ])
-    assert.equal((await request("/blocks", block, owner)).status, 200);
-  const save = (token, date, exercise, { done = false, sets = 3 } = {}) =>
+  const lastBlock = addDays(start, 140);
+  for (const block of [start, addDays(start, 56), lastBlock])
+    assert.equal(
+      (
+        await request(
+          "/blocks",
+          { planKey: oldKey, start: block, weeks: 8 },
+          owner,
+        )
+      ).status,
+      200,
+    );
+  const blockIds = async () =>
+    (await request("/state", undefined, owner)).data.blocks.map((b) => b.id);
+  const [currentId, nextId] = await blockIds();
+  const save = (
+    token,
+    date,
+    exercise,
+    { done = false, sets = 3, blockId = currentId } = {},
+  ) =>
     request(
       `/logs/${date}`,
       {
@@ -908,6 +928,7 @@ test("switching plans keeps earlier workouts and clears what was planned after t
         },
         completed: done,
         revision: 0,
+        blockId,
       },
       token,
       "PUT",
@@ -923,10 +944,15 @@ test("switching plans keeps earlier workouts and clears what was planned after t
     today(),
     { any: { done: true } },
   ]);
-  const change = { planKey: newKey, start: switchDay, weeks: 8, replace: true };
+  const change = {
+    planKey: newKey,
+    start: switchDay,
+    weeks: 8,
+    replaces: [currentId, nextId],
+  };
   for (const [body, token, status, error] of [
     [change, jason, 403, /admin/],
-    [{ ...change, replace: false }, owner, 409, /overlaps/],
+    [{ ...change, replaces: [currentId] }, owner, 409, /schedule changed/],
     [
       { ...change, start: addDays(today(), -1) },
       owner,
@@ -948,6 +974,12 @@ test("switching plans keeps earlier workouts and clears what was planned after t
       end: addDays(switchDay, 55),
       weeks: 8,
     },
+    {
+      plan_key: oldKey,
+      start: lastBlock,
+      end: addDays(lastBlock, 55),
+      weeks: 8,
+    },
   ];
   const expectedDates = [start, today(), plannedMonday];
   assert.deepEqual(
@@ -964,11 +996,29 @@ test("switching plans keeps earlier workouts and clears what was planned after t
     ).rows.map((log) => log.date),
     expectedDates,
   );
+  const stale = await save(jason, switchDay, "biceps");
+  assert.equal(stale.status, 409);
+  assert.match(stale.data.error, /plan for this day changed/);
   // Version 4 has two sets of this exercise, so this only saves against the new plan.
+  const [, switchedId] = await blockIds();
   assert.equal(
-    (await save(jason, switchDay, "biceps", { sets: 2 })).status,
+    (await save(jason, switchDay, "biceps", { sets: 2, blockId: switchedId }))
+      .status,
     200,
   );
+  // Switching again on the block's first day replaces it entirely.
+  const again = { ...change, planKey: oldKey, replaces: [switchedId] };
+  assert.equal((await request("/blocks", again, owner)).status, 200);
+  const { blocks } = (await request("/state", undefined, owner)).data;
+  assert.deepEqual(
+    blocks.map((b) => [b.plan_key, b.start]),
+    [
+      [oldKey, start],
+      [oldKey, switchDay],
+      [oldKey, lastBlock],
+    ],
+  );
+  assert.ok(![currentId, nextId, switchedId].includes(blocks[1].id));
 });
 
 test("future plans save across devices while early completion remains blocked", async (t) => {

@@ -35,7 +35,7 @@ Use a fresh dedicated project. Do not apply the initial migration to an unrelate
 
 `20261231180000_switch_plans` must be applied and the Edge Function deployed before its frontend is published. Undo it the same way with `supabase/operations/undo_switch_plans.sql`; switches already made stay in place.
 
-The `train` project (`swlunkwtghtbbaxigbez`) has these migrations applied. Its single owner is configured privately in the database; the October 26–December 20 training block is scheduled on version 5. The private tables intentionally have RLS enabled without browser policies: their only caller is the server role. Supabase's informational [RLS without policies notice](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy) is expected for this design. Newly created indexes can also show [unused-index notices](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index) until real traffic uses them.
+The `train` project (`swlunkwtghtbbaxigbez`) has the migrations through `20261231120000_complete_with_skipped_exercises` applied. Its single owner is configured privately in the database; the October 26–December 20 training block is scheduled on version 5. The private tables intentionally have RLS enabled without browser policies: their only caller is the server role. Supabase's informational [RLS without policies notice](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy) is expected for this design. Newly created indexes can also show [unused-index notices](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index) until real traffic uses them.
 
 ## 2. Configure email and the admin
 
