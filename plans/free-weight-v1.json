@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 1,
+  "id": "free-weight-foundation",
+  "version": 1,
+  "name": "The Free-Weight Foundation",
+  "description": "Eight weeks of training together, with more dumbbell work and the plate-loaded leg press on Monday and Friday.",
+  "schedule": "Mon / Wed / Fri · 7:00–7:50 AM",
+  "weeks": 8,
+  "notes": [
+    "The first three exercises are the priority.",
+    "Alternate sets with your partner. Rest 60–90 seconds between your own sets, up to 2 minutes for demanding lifts.",
+    "Leave 2–3 reps in reserve. Increase weights gradually when you reach the top of your rep range with good form.",
+    "Start unfamiliar exercises with lighter weights, and have a YMCA trainer check your setup.",
+    "On the leg press, start light and lower only as far as feels pain-free. Placing your feet a little higher can be easier on the knees."
+  ],
+  "days": [
+    {
+      "id": "monday",
+      "weekday": 1,
+      "name": "Monday",
+      "focus": "Legs, Chest & Shoulders",
+      "exercises": [
+        {
+          "id": "plate-loaded-leg-press",
+          "name": "Plate-Loaded Leg Press",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=nDh_BlnLCGc",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames show plates being loaded on an angled leg press."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "chest-press",
+          "name": "Dumbbell Chest Press",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=fGm-ef-4PVk",
+            "startSeconds": 215,
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a flat dumbbell press."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "dumbbell-shoulder-press",
+          "name": "Dumbbell Shoulder Press",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=SgyUoY0IZ7A",
+            "startSeconds": 325,
+            "caption": "Seated demonstration · starts at 5:25",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a seated dumbbell overhead press."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "leg-extension",
+          "name": "Leg Extension Machine",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=ljO4jkwv8wQ",
+            "startSeconds": 203,
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show seated leg extension setup and technique."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "overhead-triceps",
+          "name": "Overhead Dumbbell Triceps Extension",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=OpRMRhr0Ycc",
+            "startSeconds": 348,
+            "caption": "Called a dumbbell French press · starts at 5:48",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a seated overhead dumbbell extension."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "cable-lateral-raise",
+          "name": "Cable Lateral Raise",
+          "sets": 3,
+          "reps": "8–12/arm",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=SgyUoY0IZ7A",
+            "startSeconds": 477,
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a one-arm cable lateral raise."
+          },
+          "substitutions": [
+            {
+              "id": "lateral-raise",
+              "name": "Dumbbell Lateral Raise",
+              "sets": 3,
+              "reps": "8–12",
+              "demo": {
+                "instructor": "Jeff Nippard",
+                "url": "https://www.youtube.com/watch?v=HeovYNoZDRg",
+                "verifiedOn": "2026-10-22",
+                "verification": "Opened the verified Jeff Nippard channel video. Title, description and visible instructor match dumbbell lateral raises; the short compares standing and leaning variations."
+              }
+            }
+          ]
+        },
+        {
+          "id": "dumbbell-calf-raise",
+          "name": "Standing Dumbbell Calf Raise",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=-qsRtp_PbVM",
+            "startSeconds": 185,
+            "caption": "Machine demonstration · starts at 3:05",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show standing calf raises on a machine."
+          },
+          "substitutions": []
+        }
+      ]
+    },
+    {
+      "id": "wednesday",
+      "weekday": 3,
+      "name": "Wednesday",
+      "focus": "Legs, Back & Biceps",
+      "exercises": [
+        {
+          "id": "dumbbell-rdl",
+          "name": "Dumbbell Romanian Deadlift",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=_oyxCn2iSjU",
+            "startSeconds": 82,
+            "caption": "Barbell demonstration · starts at 1:22",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a Romanian deadlift with a barbell."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "one-arm-row",
+          "name": "One-Arm Dumbbell Row",
+          "sets": 3,
+          "reps": "8–12/arm",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=djKXLt7kv7Q",
+            "startSeconds": 116,
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a one-arm dumbbell row supported on a bench."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "lat-pulldown",
+          "name": "Lat Pulldown Machine",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=SqQxuEpXnF4",
+            "verifiedOn": "2026-10-22",
+            "verification": "YouTube title and instructor metadata checked against the requested exercise. Playback is subject to YouTube availability."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "leg-curl",
+          "name": "Seated Leg Curl",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=Lh3iMIcbkBQ",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames show him using a seated leg curl machine."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "face-away-cable-curl",
+          "name": "Face-Away Cable Biceps Curl",
+          "sets": 3,
+          "reps": "8–12/arm",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=GNO4OtYoCYk",
+            "startSeconds": 628,
+            "caption": "Called a Bayesian cable curl · starts at 10:28",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a face-away cable curl."
+          },
+          "substitutions": [
+            {
+              "id": "biceps",
+              "name": "Dumbbell Biceps Curls",
+              "sets": 3,
+              "reps": "8–12",
+              "demo": {
+                "instructor": "Jeff Nippard",
+                "url": "https://www.youtube.com/watch?v=GNO4OtYoCYk",
+                "startSeconds": 217,
+                "verifiedOn": "2026-12-31",
+                "verification": "YouTube title and creator checked. Still frames from this point show a standing dumbbell curl."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "friday",
+      "weekday": 5,
+      "name": "Friday",
+      "focus": "Legs, Chest, Back & Abs",
+      "exercises": [
+        {
+          "id": "plate-loaded-leg-press",
+          "name": "Plate-Loaded Leg Press",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=nDh_BlnLCGc",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames show plates being loaded on an angled leg press."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "incline-press",
+          "name": "Incline Dumbbell Chest Press",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=PEiIOW7HGnA",
+            "verifiedOn": "2026-10-22",
+            "verification": "YouTube title and instructor metadata checked against the requested exercise. Playback is subject to YouTube availability."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "cable-row",
+          "name": "Seated Cable Row",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=jLvqKgW-_G8",
+            "startSeconds": 562,
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a seated cable row."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "leg-curl",
+          "name": "Seated Leg Curl",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=Lh3iMIcbkBQ",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames show him using a seated leg curl machine."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "dumbbell-crunch",
+          "name": "Dumbbell Crunch",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Whats Up Dude",
+            "url": "https://www.youtube.com/watch?v=_nzyLUvtgvs",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames show a floor crunch with a dumbbell held above the chest."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "cable-lateral-raise",
+          "name": "Cable Lateral Raise",
+          "sets": 3,
+          "reps": "8–12/arm",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=SgyUoY0IZ7A",
+            "startSeconds": 477,
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a one-arm cable lateral raise."
+          },
+          "substitutions": [
+            {
+              "id": "lateral-raise",
+              "name": "Dumbbell Lateral Raise",
+              "sets": 3,
+              "reps": "8–12",
+              "demo": {
+                "instructor": "Jeff Nippard",
+                "url": "https://www.youtube.com/watch?v=HeovYNoZDRg",
+                "verifiedOn": "2026-10-22",
+                "verification": "Opened the verified Jeff Nippard channel video. Title, description and visible instructor match dumbbell lateral raises; the short compares standing and leaning variations."
+              }
+            }
+          ]
+        },
+        {
+          "id": "plate-loaded-calf-raise",
+          "name": "Plate-Loaded Leg Press Calf Raise",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=Y4Vv2ASsyhs",
+            "startSeconds": 683,
+            "caption": "Single-leg demonstration · starts at 11:23",
+            "verifiedOn": "2026-10-22",
+            "verification": "Opened the verified Jeff Nippard workout and its Single Leg Press Calf Raise chapter at 11:23. The demonstration shows the single-leg variation."
+          },
+          "substitutions": []
+        }
+      ]
+    }
+  ]
+}
