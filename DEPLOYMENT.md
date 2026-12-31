@@ -33,6 +33,8 @@ Use a fresh dedicated project. Do not apply the initial migration to an unrelate
 
 `20261231120000_complete_with_skipped_exercises` was applied on December 31, 2026, before its frontend was published. To undo it, publish the earlier frontend first, run `supabase/operations/undo_complete_with_skipped_exercises.sql` in the SQL editor, then run `npx supabase@2.122.0 migration repair --status reverted 20261231120000`. Remove the migration file too, or the next `db push` applies it again. Saved workouts are kept.
 
+`20261231180000_switch_plans` must be applied and the Edge Function deployed before its frontend is published. Undo it the same way with `supabase/operations/undo_switch_plans.sql`; switches already made stay in place.
+
 The `train` project (`swlunkwtghtbbaxigbez`) has these migrations applied. Its single owner is configured privately in the database; the October 26–December 20 training block is scheduled on version 5. The private tables intentionally have RLS enabled without browser policies: their only caller is the server role. Supabase's informational [RLS without policies notice](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy) is expected for this design. Newly created indexes can also show [unused-index notices](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index) until real traffic uses them.
 
 ## 2. Configure email and the admin
@@ -90,7 +92,7 @@ Run **Check and publish Train Together** manually after configuring the variable
 
 1. Open the HTTPS domain. Verify the manifest, icons, theme picker, and exercise videos.
 2. Sign in with the configured owner email and its delivered code. Confirm the account is Mike with admin controls.
-3. Add version 5 with its database migration or the admin’s plan import, then schedule it with a start date after any existing block ends. Existing blocks stay on their original version; the app cannot shorten or replace an active block. Invite Jason through the Group screen using his email. Invitations send real email only when you submit them.
+3. Add version 5 with its database migration or the admin’s plan import, then schedule it. Existing blocks stay on their original version until the admin switches plans. Invite Jason through the Group screen using his email. Invitations send real email only when you submit them.
 4. Have a member accept the invitation. Confirm they cannot manage members, publish plans, schedule blocks, or see another member's weights and reps.
 5. Save a workout, reload, and reopen from a phone. Verify previous sets, independent set edits, and personal themes survive.
 6. Test revoke and re-invite with a test account. Access should stop immediately and its history should be preserved.

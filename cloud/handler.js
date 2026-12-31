@@ -234,6 +234,7 @@ export function createHostedHandler({
                 planKey: z.string().max(100),
                 start: dateSchema,
                 weeks: z.number().int().min(1).max(52),
+                replace: z.boolean().default(false),
               })
               .parse(body),
           ),

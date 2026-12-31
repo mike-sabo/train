@@ -877,6 +877,100 @@ test("workouts persist across devices with privacy, atomic revisions, history, t
   assert.deepEqual(reopened.logs.find((l) => l.member_id === 2).body, entries);
 });
 
+test("switching plans keeps earlier workouts and clears what was planned after the switch", async (t) => {
+  const { db, request, login, invite } = await fixture(t);
+  const owner = await login("mike@example.com");
+  await invite(owner);
+  const jason = await login("jason@example.com");
+  const start = addDays(
+    today(),
+    -((new Date(`${today()}T12:00:00Z`).getUTCDay() + 6) % 7) - 7,
+  );
+  const plannedMonday = addDays(start, 14);
+  const switchDay = addDays(start, 16);
+  const oldKey = "three-day-foundation@5";
+  const newKey = "three-day-foundation@4";
+  for (const block of [
+    { planKey: oldKey, start, weeks: 8 },
+    { planKey: oldKey, start: addDays(start, 56), weeks: 8 },
+  ])
+    assert.equal((await request("/blocks", block, owner)).status, 200);
+  const save = (token, date, exercise, { done = false, sets = 3 } = {}) =>
+    request(
+      `/logs/${date}`,
+      {
+        entries: {
+          [exercise]: {
+            done,
+            variant: exercise,
+            sets: Array(sets).fill({ weight: 40, reps: 10 }),
+          },
+        },
+        completed: done,
+        revision: 0,
+      },
+      token,
+      "PUT",
+    );
+  for (const [token, date, exercise, options] of [
+    [owner, start, "leg-press", { done: true }],
+    [owner, plannedMonday, "leg-press"],
+    [owner, switchDay, "biceps"],
+    [jason, switchDay, "biceps"],
+  ])
+    assert.equal((await save(token, date, exercise, options)).status, 200);
+  await db.query("insert into tt_private.logs values(1,$1,1,'today',$2,0,1)", [
+    today(),
+    { any: { done: true } },
+  ]);
+  const change = { planKey: newKey, start: switchDay, weeks: 8, replace: true };
+  for (const [body, token, status, error] of [
+    [change, jason, 403, /admin/],
+    [{ ...change, replace: false }, owner, 409, /overlaps/],
+    [
+      { ...change, start: addDays(today(), -1) },
+      owner,
+      400,
+      /today or a later/,
+    ],
+    [{ ...change, start: today() }, owner, 409, /already checked off/],
+  ]) {
+    const result = await request("/blocks", body, token);
+    assert.equal(result.status, status);
+    assert.match(result.data.error, error);
+  }
+  assert.equal((await request("/blocks", change, owner)).status, 200);
+  const expectedBlocks = [
+    { plan_key: oldKey, start, end: addDays(switchDay, -1), weeks: 3 },
+    {
+      plan_key: newKey,
+      start: switchDay,
+      end: addDays(switchDay, 55),
+      weeks: 8,
+    },
+  ];
+  const expectedDates = [start, today(), plannedMonday];
+  assert.deepEqual(
+    (
+      await db.query(
+        `select plan_key,start::text,"end"::text,weeks from tt_private.blocks order by start`,
+      )
+    ).rows,
+    expectedBlocks,
+  );
+  assert.deepEqual(
+    (
+      await db.query("select date::text from tt_private.logs order by date")
+    ).rows.map((log) => log.date),
+    expectedDates,
+  );
+  // Version 4 has two sets of this exercise, so this only saves against the new plan.
+  assert.equal(
+    (await save(jason, switchDay, "biceps", { sets: 2 })).status,
+    200,
+  );
+});
+
 test("future plans save across devices while early completion remains blocked", async (t) => {
   const f = await fixture(t);
   const owner = await f.login("mike@example.com");

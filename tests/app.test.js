@@ -284,6 +284,105 @@ test("workouts are durable, scoped to the signed-in member, and preserve plan ve
     state.plans.length + 1,
   );
 });
+test("switching plans keeps earlier workouts and clears what was planned after the switch", async (t) => {
+  const { request, login, app } = await fixture(t);
+  const db = app.locals.db;
+  const owner = await login("mike@example.com");
+  await request(
+    "/invites",
+    { name: "Jason", email: "jason@example.com" },
+    owner,
+  );
+  const jason = await login("jason@example.com");
+  const start = addDays(
+    today(),
+    -((new Date(`${today()}T12:00:00Z`).getUTCDay() + 6) % 7) - 7,
+  );
+  const plannedMonday = addDays(start, 14);
+  const switchDay = addDays(start, 16);
+  const oldKey = "three-day-foundation@5";
+  const newKey = "three-day-foundation@4";
+  for (const block of [
+    { planKey: oldKey, start, weeks: 8 },
+    { planKey: oldKey, start: addDays(start, 56), weeks: 8 },
+  ])
+    assert.equal((await request("/blocks", block, owner)).status, 200);
+  const save = (token, date, exercise, { done = false, sets = 3 } = {}) =>
+    request(
+      `/logs/${date}`,
+      {
+        entries: {
+          [exercise]: {
+            done,
+            variant: exercise,
+            sets: Array(sets).fill({ weight: 40, reps: 10 }),
+          },
+        },
+        completed: done,
+        revision: 0,
+      },
+      token,
+      "PUT",
+    );
+  for (const [token, date, exercise, options] of [
+    [owner, start, "leg-press", { done: true }],
+    [owner, plannedMonday, "leg-press"],
+    [owner, switchDay, "biceps"],
+    [jason, switchDay, "biceps"],
+  ])
+    assert.equal((await save(token, date, exercise, options)).status, 200);
+  db.prepare("INSERT INTO logs VALUES (1,?,1,'today',?,0,1)").run(
+    today(),
+    JSON.stringify({ any: { done: true } }),
+  );
+  const change = { planKey: newKey, start: switchDay, weeks: 8, replace: true };
+  for (const [body, token, status, error] of [
+    [change, jason, 403, /admin/],
+    [{ ...change, replace: false }, owner, 409, /overlaps/],
+    [
+      { ...change, start: addDays(today(), -1) },
+      owner,
+      400,
+      /today or a later/,
+    ],
+    [{ ...change, start: today() }, owner, 409, /already checked off/],
+  ]) {
+    const result = await request("/blocks", body, token);
+    assert.equal(result.status, status);
+    assert.match(result.data.error, error);
+  }
+  assert.equal((await request("/blocks", change, owner)).status, 200);
+  const expectedBlocks = [
+    { plan_key: oldKey, start, end: addDays(switchDay, -1), weeks: 3 },
+    {
+      plan_key: newKey,
+      start: switchDay,
+      end: addDays(switchDay, 55),
+      weeks: 8,
+    },
+  ];
+  const expectedDates = [start, today(), plannedMonday];
+  assert.deepEqual(
+    db
+      .prepare("SELECT plan_key,start,end,weeks FROM blocks ORDER BY start")
+      .all()
+      .map((block) => ({ ...block })),
+    expectedBlocks,
+  );
+  assert.deepEqual(
+    db
+      .prepare("SELECT date FROM logs ORDER BY date")
+      .all()
+      .map((log) => log.date),
+    expectedDates,
+  );
+  // Version 4 has two sets of this exercise, so this only saves against the new plan.
+  assert.equal(
+    (await save(jason, switchDay, "biceps", { sets: 2 })).status,
+    200,
+  );
+});
+
 test("production refuses development authentication and unconfigured owners", () => {
   assert.throws(
     () =>

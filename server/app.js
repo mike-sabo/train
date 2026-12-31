@@ -364,28 +364,60 @@ export function createApp(config = {}) {
     res.json({ ok: true });
   });
   app.post("/api/blocks", owner, (req, res) => {
-    const { planKey, start, weeks } = z
+    const { planKey, start, weeks, replace } = z
       .object({
         planKey: z.string(),
         start: dateSchema,
         weeks: z.number().int().min(1).max(52),
+        replace: z.boolean().default(false),
       })
       .parse(req.body);
     if (!db.prepare("SELECT key FROM plans WHERE key=?").get(planKey))
       fail(400, "Choose an existing plan.");
     const end = addDays(start, weeks * 7 - 1);
-    if (
-      db
-        .prepare("SELECT id FROM blocks WHERE start<=? AND end>=?")
-        .get(end, start)
-    )
-      fail(
-        409,
-        "This block overlaps an existing training block. Choose a later start date.",
+    const overlaps = db
+      .prepare("SELECT id FROM blocks WHERE start<=? AND end>=?")
+      .get(end, start);
+    if (overlaps) {
+      if (!replace)
+        fail(
+          409,
+          "This block overlaps an existing training block. Choose a later start date.",
+        );
+      if (start < today())
+        fail(400, "Choose today or a later date to switch plans.");
+      const checkedOff = db
+        .prepare(
+          "SELECT 1 FROM logs l, json_each(l.body) e WHERE l.date>=? AND json_extract(e.value,'$.done')",
+        )
+        .get(start);
+      if (checkedOff)
+        fail(
+          409,
+          "A workout on or after that date is already checked off. Choose a later start date.",
+        );
+    }
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      // Without an overlap, these three statements change nothing.
+      db.prepare(
+        "DELETE FROM logs WHERE date>=? AND block_id IN (SELECT id FROM blocks WHERE start<=? AND end>=?)",
+      ).run(start, end, start);
+      db.prepare("DELETE FROM blocks WHERE start BETWEEN ? AND ?").run(
+        start,
+        end,
       );
-    db.prepare(
-      "INSERT INTO blocks(plan_key,start,end,weeks) VALUES (?,?,?,?)",
-    ).run(planKey, start, end, weeks);
+      db.prepare(
+        "UPDATE blocks SET end=?,weeks=CAST((julianday(?)-julianday(start)+6)/7 AS INTEGER) WHERE start<? AND end>=?",
+      ).run(addDays(start, -1), start, start, start);
+      db.prepare(
+        "INSERT INTO blocks(plan_key,start,end,weeks) VALUES (?,?,?,?)",
+      ).run(planKey, start, end, weeks);
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
     res.json({ ok: true });
   });
   app.put("/api/logs/:date", (req, res) => {
