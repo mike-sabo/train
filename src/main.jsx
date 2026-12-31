@@ -977,7 +977,8 @@ function App() {
                       onClick={() =>
                         act(async () => {
                           await persist(currentEntries, true);
-                          setCelebration((value) => value + 1);
+                          if (!log?.completed)
+                            setCelebration((value) => value + 1);
                         })
                       }
                     >
