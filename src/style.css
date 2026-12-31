@@ -351,8 +351,7 @@ h1 {
   border-radius: 10px;
 }
 .checkbox:disabled {
-  opacity: 1;
-  border-color: color-mix(in srgb, var(--muted) 55%, var(--surface));
+  opacity: 0.5;
 }
 .checked .checkbox {
   background: var(--secondary);
@@ -403,7 +402,7 @@ h1 {
 }
 .exercise-bottom details {
   flex: 1;
-  min-width: 95px;
+  min-width: 70px;
 }
 .exercise-bottom summary {
   display: flex;
@@ -970,6 +969,7 @@ footer span {
   .schedule {
     margin-top: 0;
     padding-bottom: 0;
+    overflow-wrap: anywhere;
   }
   .content-grid {
     display: block;
@@ -1340,6 +1340,13 @@ footer span {
   .brand svg {
     width: 24px;
   }
+  .exercise-name p {
+    font-size: 13px;
+  }
+  .priority {
+    margin-left: 3px;
+    letter-spacing: 0.3px;
+  }
 }
 .demo-caption {
   flex-basis: 100%;
@@ -1460,7 +1467,6 @@ footer span {
   .schedule,
   .install-trigger {
     font-size: 12px;
-    white-space: nowrap;
   }
   .schedule svg {
     display: none;
@@ -1488,7 +1494,7 @@ footer span {
   gap: 12px;
 }
 .exercise-group-heading h3 {
-  font-size: 16px;
+  font-size: 19px;
 }
 .exercise-group-heading span {
   color: var(--muted);
