@@ -391,11 +391,8 @@ export function createApp(config = {}) {
   app.put("/api/logs/:date", (req, res) => {
     const date = dateSchema.parse(req.params.date);
     const data = logSchema.parse(req.body);
-    if (
-      date > today() &&
-      (data.completed ||
-        Object.values(data.entries).some((entry) => entry.done))
-    )
+    const anyDone = Object.values(data.entries).some((entry) => entry.done);
+    if (date > today() && (data.completed || anyDone))
       fail(
         400,
         "Future workouts can be planned, but cannot be checked off yet.",
@@ -427,8 +424,11 @@ export function createApp(config = {}) {
           "Set links must match the planned sets and start with set 1.",
         );
     }
-    if (data.completed && !day.exercises.every((e) => data.entries[e.id]?.done))
-      fail(400, "Check off each exercise before completing your workout.");
+    if (data.completed && !anyDone)
+      fail(
+        400,
+        "Check off at least one exercise before completing your workout.",
+      );
     const old = db
       .prepare("SELECT * FROM logs WHERE member_id=? AND date=?")
       .get(req.member.id, date);

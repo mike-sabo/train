@@ -75,6 +75,8 @@ Last-workout values still load before editing. If they differ across sets, the s
 
 For a new exercise entry, the app prefills values from that member's latest earlier completed occurrence of the same exercise and variation. The lookup matches the exercise ID and name across plan versions. Leg presses, calf raises, and landmine squats retain separate histories. **Last completed** shows the source date and values, and **Use last time** restores them explicitly. Weights and reps already entered, completed records, and edits in progress take precedence. Blank fields in saved, unfinished entries pick up matching previous values, even when the day was saved before that earlier workout was recorded. Logging waits for the previous values to load. Prefills do not mark exercises or workouts complete, and uncompleted suggestions are excluded from subsequent history lookups. If a later plan adds sets, unmatched extra rows start blank.
 
+**Complete workout** needs at least one exercise checked off, so members can skip the rest. Checking off more exercises later keeps the workout complete; unchecking all of them reopens it.
+
 The palette button in the header opens ten themes, including two light options. A signed-in user's selection is saved in the database and restored on other devices when they load their account. Changing themes does not alter workout edits or anyone else's preferences. The unsigned preview remembers a separate device-local choice. Theme changes and previous-set lookups require an active invitation and are scoped to the signed-in member.
 
 ## Add to your phone

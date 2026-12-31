@@ -794,6 +794,26 @@ test("workouts persist across devices with privacy, atomic revisions, history, t
     )
   ).data.history;
   assert.equal(history[day.exercises[0].id].sets[0].weight, 20);
+  const skipped = structuredClone(body);
+  skipped.revision = 1;
+  const [first, ...rest] = Object.values(skipped.entries);
+  rest.forEach((entry) => (entry.done = false));
+  assert.equal(
+    (await f.request(`/logs/${previousMonday}`, skipped, owner, "PUT")).status,
+    200,
+  );
+  first.done = false;
+  skipped.revision = 2;
+  for (const nothingDone of [skipped, { ...skipped, entries: {} }]) {
+    const result = await f.request(
+      `/logs/${previousMonday}`,
+      nothingDone,
+      owner,
+      "PUT",
+    );
+    assert.equal(result.status, 400);
+    assert.match(result.data.error, /at least one exercise/);
+  }
   const invalid = structuredClone(body);
   invalid.revision = 1;
   invalid.entries[day.exercises[0].id].sets.pop();
