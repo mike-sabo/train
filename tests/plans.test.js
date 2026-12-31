@@ -155,28 +155,33 @@ test("the free-weight plan runs eight weeks at three sets of 8–12 with every e
   }
 });
 
-test("the free-weight plan starts plate-loaded lifts fresh and keeps the dumbbell swaps", () => {
+test("the free-weight plan carries over history only for shared exercises and keeps the dumbbell swaps", () => {
   const known = new Set(
     readPlan(6).days.flatMap(variants).map(exerciseIdentity),
   );
-  const [monday, wednesday, friday] = freeWeight.days.map(
-    (day) => new Map(day.exercises.map((e) => [e.id, e])),
+  const planned = freeWeight.days.flatMap(variants);
+  const carriedOver = planned.filter((v) => known.has(exerciseIdentity(v)));
+  assert.deepEqual([...new Set(carriedOver.map((v) => v.id))].sort(), [
+    "biceps",
+    "cable-row",
+    "chest-press",
+    "dumbbell-rdl",
+    "incline-press",
+    "lat-pulldown",
+    "lateral-raise",
+    "leg-curl",
+    "leg-extension",
+  ]);
+  assert.deepEqual(
+    freeWeight.days.map((day) =>
+      day.exercises
+        .filter((e) => e.substitutions.length)
+        .map((e) => [e.id, ...e.substitutions.map((s) => s.id)]),
+    ),
+    [
+      [["cable-lateral-raise", "lateral-raise"]],
+      [["face-away-cable-curl", "biceps"]],
+      [["cable-lateral-raise", "lateral-raise"]],
+    ],
   );
-  for (const lift of [
-    monday.get("plate-loaded-leg-press"),
-    friday.get("plate-loaded-leg-press"),
-    friday.get("plate-loaded-calf-raise"),
-  ])
-    assert.equal(known.has(exerciseIdentity(lift)), false);
-  for (const [exercise, swap] of [
-    [monday.get("cable-lateral-raise"), "lateral-raise"],
-    [wednesday.get("face-away-cable-curl"), "biceps"],
-    [friday.get("cable-lateral-raise"), "lateral-raise"],
-  ]) {
-    assert.deepEqual(
-      exercise.substitutions.map((s) => s.id),
-      [swap],
-    );
-    assert.ok(known.has(exerciseIdentity(exercise.substitutions[0])));
-  }
 });
