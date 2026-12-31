@@ -163,7 +163,7 @@ main {
   margin-bottom: 30px;
 }
 .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.9px;
   color: var(--muted);
@@ -175,7 +175,7 @@ h1 {
   margin: 10px 0 5px;
 }
 .verse {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.5px;
   color: var(--accent);
 }
@@ -183,7 +183,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   padding-bottom: 7px;
 }
@@ -197,7 +197,7 @@ h1 {
   gap: 16px;
   padding: 8px 16px;
   margin-bottom: 30px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .preview-banner b {
@@ -210,7 +210,7 @@ h1 {
   gap: 10px;
   white-space: nowrap;
   color: var(--accent);
-  font-size: 12px;
+  font-size: 13px;
 }
 .content-grid {
   display: grid;
@@ -234,7 +234,7 @@ h1 {
 }
 .arrows button {
   min-width: 35px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .week-strip {
@@ -245,6 +245,7 @@ h1 {
 }
 .week-strip button {
   height: 91px;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: 10px;
   display: flex;
@@ -256,7 +257,7 @@ h1 {
   background: var(--deep);
 }
 .week-strip span {
-  font-size: 11px;
+  font-size: 13px;
 }
 .week-strip b {
   font-size: 20px;
@@ -303,7 +304,7 @@ h1 {
   color: var(--muted);
 }
 .progress {
-  height: 3px;
+  height: 6px;
   background: var(--border);
   margin-bottom: 23px;
   border-radius: 4px;
@@ -327,8 +328,11 @@ h1 {
   transition: border-color 0.2s;
 }
 .exercise.checked {
-  border-color: var(--success-border);
+  border-color: var(--secondary);
   background: var(--success-surface);
+}
+.exercise.checked h3 {
+  color: var(--muted);
 }
 .exercise-top {
   display: flex;
@@ -336,15 +340,18 @@ h1 {
   gap: 15px;
 }
 .checkbox {
-  width: 38px;
-  min-width: 38px;
+  width: 44px;
+  min-width: 44px;
   min-height: 44px;
+  padding: 0;
   display: grid;
   place-items: center;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  font-size: 12px;
+  background: var(--deep);
+  border: 2px solid var(--muted);
+  border-radius: 10px;
+}
+.checkbox:disabled {
+  opacity: 0.5;
 }
 .checked .checkbox {
   background: var(--secondary);
@@ -355,11 +362,11 @@ h1 {
   min-width: 0;
 }
 .exercise-name h3 {
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 17px;
+  line-height: 1.4;
 }
 .exercise-name p {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -368,7 +375,7 @@ h1 {
 }
 .priority {
   display: inline-block;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 1px;
   color: var(--accent);
@@ -389,13 +396,13 @@ h1 {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 11px;
+  font-size: 13px;
   min-height: 44px;
   color: var(--accent);
 }
 .exercise-bottom details {
   flex: 1;
-  min-width: 95px;
+  min-width: 70px;
 }
 .exercise-bottom summary {
   display: flex;
@@ -403,7 +410,7 @@ h1 {
   justify-content: end;
   gap: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
   min-height: 44px;
 }
@@ -419,7 +426,7 @@ h1 {
   gap: 8px;
   align-items: center;
   margin: 5px 0 15px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 input,
@@ -436,7 +443,7 @@ select {
 }
 label {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   margin: 18px 0;
 }
@@ -459,7 +466,7 @@ label select {
   gap: 10px;
   border-radius: 7px;
   padding: 12px 18px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   min-height: 47px;
 }
@@ -475,7 +482,7 @@ label select {
   width: 100%;
 }
 .small {
-  font-size: 11px;
+  font-size: 13px;
 }
 .muted {
   color: var(--muted);
@@ -508,7 +515,7 @@ label select {
   gap: 5px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  font-size: 8px;
+  font-size: 11px;
   color: var(--muted);
   padding: 5px 6px;
   white-space: nowrap;
@@ -545,7 +552,7 @@ label select {
   margin: 2px 0 3px;
 }
 .member-info strong small {
-  font-size: 9px;
+  font-size: 11px;
   background: var(--deep);
   padding: 3px 5px;
   border-radius: 3px;
@@ -554,7 +561,7 @@ label select {
   margin-left: 6px;
 }
 .member-info p {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .mini-week {
@@ -563,7 +570,7 @@ label select {
   margin-top: 13px;
 }
 .mini-week span {
-  font-size: 8px;
+  font-size: 11px;
   color: var(--muted);
   flex: 1;
   max-width: 65px;
@@ -595,7 +602,7 @@ label select {
   margin: 10px 0 5px;
 }
 .goal p:not(.eyebrow) {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .goal-ring {
@@ -618,7 +625,7 @@ label select {
   text-align: center;
 }
 .goal-ring small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .quiet-card {
@@ -628,12 +635,12 @@ label select {
   color: var(--muted);
 }
 .quiet-card strong {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text);
   font-weight: 500;
 }
 .quiet-card p {
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 6px;
 }
 .block-label {
@@ -642,7 +649,7 @@ label select {
 }
 .block-label span {
   display: block;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 2px;
 }
 .block-label b {
@@ -683,11 +690,11 @@ label select {
   color: var(--accent);
 }
 .coach-note strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 .coach-note p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   margin-top: 6px;
 }
@@ -697,14 +704,14 @@ label select {
 footer {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   border-top: 1px solid var(--border);
   padding: 25px 0;
   margin-top: 50px;
 }
 footer span {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1px;
 }
 .mobile-nav {
@@ -736,7 +743,7 @@ footer span {
   margin: 7px 0;
 }
 .week-session p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .page-title {
@@ -748,7 +755,7 @@ footer span {
 }
 .plan-card > p {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   margin-bottom: 18px;
 }
 .plan-card details {
@@ -760,16 +767,16 @@ footer span {
   align-items: center;
   min-height: 55px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
 }
 .plan-card summary span {
   flex: 1;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .plan-card ol {
   padding-left: 20px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 2.5;
 }
 .plan-card li small {
@@ -793,7 +800,7 @@ footer span {
 }
 .upload input {
   width: 100%;
-  font-size: 11px;
+  font-size: 13px;
 }
 .alert {
   background: var(--success-surface);
@@ -861,14 +868,14 @@ footer span {
 }
 .text-button {
   color: var(--accent);
-  font-size: 12px;
+  font-size: 13px;
   margin-top: 12px;
 }
 .group-main .section-title h2 {
   font-size: 22px;
 }
 .group-main .member-info p {
-  font-size: 12px;
+  font-size: 13px;
 }
 .group-main .member-info strong {
   font-size: 16px;
@@ -886,9 +893,6 @@ footer span {
   }
   .hero h1 {
     font-size: 40px;
-  }
-  .schedule {
-    font-size: 11px;
   }
 }
 @media (max-width: 900px) {
@@ -916,9 +920,6 @@ footer span {
   }
   .exercise {
     padding: 17px 15px 7px;
-  }
-  .exercise-name h3 {
-    font-size: 14px;
   }
   .priority {
     margin-left: 5px;
@@ -950,30 +951,25 @@ footer span {
   .desktop-nav {
     display: none;
   }
-  .account {
-    font-size: 11px;
-  }
   main {
-    padding: 30px 20px 90px;
+    padding: 16px 20px 90px;
   }
   .hero {
-    margin-bottom: 23px;
+    margin-bottom: 12px;
   }
   .hero h1 {
-    font-size: 34px;
-    letter-spacing: -1.5px;
-    margin-top: 10px;
+    font-size: 25px;
+    letter-spacing: -0.9px;
+    margin: 2px 0 0;
   }
   .hero .eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 1.5px;
   }
-  .verse {
-    font-size: 11px;
-  }
   .schedule {
-    margin-top: 19px;
-    font-size: 11px;
+    margin-top: 0;
+    padding-bottom: 0;
+    overflow-wrap: anywhere;
   }
   .content-grid {
     display: block;
@@ -982,9 +978,8 @@ footer span {
     display: none;
   }
   .preview-banner {
-    padding: 11px 13px;
-    margin-bottom: 25px;
-    font-size: 11px;
+    padding: 8px 13px;
+    margin-bottom: 16px;
   }
   .preview-banner button {
     min-height: 34px;
@@ -993,7 +988,7 @@ footer span {
     margin-bottom: 17px;
   }
   .week-heading .eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 1.2px;
   }
   .week-heading h2 {
@@ -1018,15 +1013,12 @@ footer span {
   .week-strip b {
     font-size: 19px;
   }
-  .week-strip span {
-    font-size: 10px;
-  }
   .workout-heading h2 {
     font-size: 21px;
     letter-spacing: -0.7px;
   }
   .workout-heading .eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 1.4px;
   }
   .completion {
@@ -1041,26 +1033,14 @@ footer span {
   .exercise-top {
     gap: 12px;
   }
-  .exercise-name h3 {
-    font-size: 14px;
-  }
-  .exercise-name p {
-    font-size: 11px;
-  }
-  .checkbox {
-    width: 37px;
-    min-width: 37px;
-  }
   .exercise-bottom {
     margin-top: 7px;
     gap: 7px;
   }
   .exercise-bottom a {
-    font-size: 10px;
     gap: 5px;
   }
   .priority {
-    font-size: 7px;
     margin-left: 7px;
     padding: 2px 4px;
     letter-spacing: 0.7px;
@@ -1071,9 +1051,6 @@ footer span {
   .coach-note {
     padding: 18px;
     margin-top: 22px;
-  }
-  .coach-note p {
-    font-size: 11px;
   }
   .mobile-nav {
     position: fixed;
@@ -1095,14 +1072,14 @@ footer span {
     gap: 5px;
     min-width: 65px;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
     padding: 5px;
   }
   .mobile-nav button.active {
     color: var(--accent);
   }
   footer {
-    font-size: 10px;
+    font-size: 12px;
     display: block;
     margin-top: 35px;
   }
@@ -1126,9 +1103,6 @@ footer span {
     flex-wrap: wrap;
   }
   .plan-card summary span {
-    font-size: 9px;
-  }
-  .plan-card ol {
     font-size: 11px;
   }
   .group-main .section-title h2 {
@@ -1151,8 +1125,8 @@ footer span {
 }
 @media (max-width: 700px) {
   .scripture {
-    font-size: 12px;
-    max-width: 310px;
+    font-size: 13px;
+    margin: 2px 0;
   }
 }
 
@@ -1167,14 +1141,14 @@ footer span {
   padding: 0;
   margin-top: 8px;
   color: var(--accent);
-  font-size: 11px;
+  font-size: 13px;
   text-align: left;
 }
 .permissions-note {
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 13px;
 }
 .permissions-note p {
   margin-top: 6px;
@@ -1183,7 +1157,7 @@ footer span {
 .removed-members {
   margin-top: 24px;
   border-top: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 13px;
 }
 .removed-members summary {
   padding: 16px 0;
@@ -1203,7 +1177,7 @@ footer span {
 .removed-member p,
 .removed-member small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .removed-member button {
   flex-shrink: 0;
@@ -1218,7 +1192,7 @@ footer span {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .theme-modal {
@@ -1240,7 +1214,7 @@ footer span {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .theme-option[aria-pressed="true"] {
   border-color: var(--accent);
@@ -1270,7 +1244,7 @@ footer span {
 }
 .previous-sets p {
   color: var(--secondary);
-  font-size: 11px;
+  font-size: 13px;
 }
 .previous-sets p span {
   display: block;
@@ -1282,7 +1256,7 @@ footer span {
   flex-shrink: 0;
 }
 .prefill-note {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   margin-bottom: 12px;
 }
@@ -1296,7 +1270,7 @@ footer span {
   gap: 12px;
   width: 100%;
   padding: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 .switch-track {
   flex-shrink: 0;
@@ -1325,12 +1299,12 @@ footer span {
 }
 .set-link-control p {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .set-number small {
   display: block;
   color: var(--secondary);
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 3px;
 }
 @media (max-width: 700px) {
@@ -1353,7 +1327,6 @@ footer span {
   }
   .theme-option {
     padding: 11px;
-    font-size: 11px;
   }
 }
 @media (max-width: 400px) {
@@ -1367,12 +1340,19 @@ footer span {
   .brand svg {
     width: 24px;
   }
+  .exercise-name p {
+    font-size: 13px;
+  }
+  .priority {
+    margin-left: 3px;
+    letter-spacing: 0.3px;
+  }
 }
 .demo-caption {
   flex-basis: 100%;
   order: 3;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   margin: 0 0 9px;
 }
 .hero-tools {
@@ -1387,7 +1367,7 @@ footer span {
   align-items: center;
   gap: 8px;
   color: var(--secondary);
-  font-size: 12px;
+  font-size: 13px;
   padding: 0;
 }
 .install-dialog {
@@ -1408,7 +1388,7 @@ footer span {
   margin-bottom: 18px;
 }
 .install-dialog .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
 }
 .install-dialog h2 {
   font-size: 25px;
@@ -1458,7 +1438,6 @@ footer span {
 }
 .install-dialog .install-footnote {
   color: var(--muted);
-  font-size: 11px;
   border-top: 1px solid var(--border);
   padding-top: 16px;
   margin: 20px 0;
@@ -1477,6 +1456,20 @@ footer span {
   .hero-tools {
     align-items: flex-start;
     gap: 0;
+  }
+}
+@media (max-width: 700px) {
+  .hero-tools {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .schedule,
+  .install-trigger {
+    font-size: 12px;
+  }
+  .schedule svg {
+    display: none;
   }
 }
 @media (display-mode: standalone) {
@@ -1501,11 +1494,15 @@ footer span {
   gap: 12px;
 }
 .exercise-group-heading h3 {
-  font-size: 16px;
+  font-size: 19px;
 }
 .exercise-group-heading span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
+}
+.exercise-group-heading .done {
+  color: var(--secondary);
+  font-weight: 600;
 }
 .plan-exercise-group h4 {
   margin: 18px 0 0;
