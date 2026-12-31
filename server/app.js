@@ -379,7 +379,7 @@ export function createApp(config = {}) {
       .prepare("SELECT id,start FROM blocks WHERE start<=? AND end>=?")
       .all(end, start);
     if (
-      overlaps.length !== replaces.length ||
+      overlaps.length !== new Set(replaces).size ||
       !overlaps.every((block) => replaces.includes(block.id))
     )
       fail(409, "The training schedule changed. Reload before trying again.");
@@ -436,7 +436,7 @@ export function createApp(config = {}) {
       )
       .get(date, date);
     if (!block) fail(400, "No training block is scheduled for this date.");
-    if (data.blockId && data.blockId !== block.id)
+    if (data.blockId !== block.id)
       fail(409, "The plan for this day changed. Reload before saving again.");
     const plan = JSON.parse(block.body),
       day = plan.days.find(

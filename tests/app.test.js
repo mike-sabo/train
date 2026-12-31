@@ -32,6 +32,14 @@ async function fixture(t, path = ":memory:", config = {}) {
     method = body ? "POST" : "GET",
     requestOrigin = origin,
   ) {
+    // Send the block the app would be showing, unless the test chooses one.
+    if (method === "PUT" && path.startsWith("/logs/"))
+      body = {
+        blockId: app.locals.db
+          .prepare("SELECT id FROM blocks WHERE ? BETWEEN start AND end")
+          .get(path.slice(6))?.id,
+        ...body,
+      };
     const r = await fetch(base + "/api" + path, {
       method,
       headers: {
@@ -403,6 +411,9 @@ test("switching plans keeps earlier workouts and clears what was planned after t
       .map((log) => log.date),
     expectedDates,
   );
+  const oldPage = await save(jason, switchDay, "biceps", { blockId: null });
+  assert.equal(oldPage.status, 400);
+  assert.match(oldPage.data.error, /Reload the page/);
   const stale = await save(jason, switchDay, "biceps");
   assert.equal(stale.status, 409);
   assert.match(stale.data.error, /plan for this day changed/);

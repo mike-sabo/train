@@ -88,12 +88,15 @@ export const blockSchema = z.object({
   start: dateSchema,
   weeks: z.number().int().min(1).max(52),
   // IDs of the blocks the admin agreed to replace.
-  replaces: z.array(z.number().int()).max(100).default([]),
+  replaces: z.array(z.number().int().positive()).max(100).default([]),
 });
 
 export const logSchema = z.object({
-  // Optional so pages opened before this field existed can still save.
-  blockId: z.number().int().optional(),
+  // Pages opened before plan switching do not send this and must reload.
+  blockId: z
+    .number({ error: "Reload the page before saving." })
+    .int()
+    .positive(),
   revision: z.number().int().min(0),
   entries: z.record(
     z.string(),
