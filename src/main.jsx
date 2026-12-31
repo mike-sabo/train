@@ -238,7 +238,9 @@ function App() {
     setDraft((d) => ({ ...d, [e.id]: value }));
     setDirty(true);
   }
-  async function persist(entries, completed = false) {
+  async function persist(entries, complete = Boolean(log?.completed)) {
+    const completed =
+      complete && Object.values(entries).some((entry) => entry.done);
     if (preview) {
       setPreviewLogs((logs) => [
         ...logs.filter((l) => l.date !== selected),
@@ -261,7 +263,7 @@ function App() {
     );
     await load();
     setNotice(
-      completed
+      completed && !log?.completed
         ? "Workout complete. Good work showing up."
         : selected > today
           ? "Planned weights and reps saved to your account."
@@ -724,7 +726,7 @@ function App() {
                                         };
                                         setDraft(next);
                                         setDirty(true);
-                                        await persist(next, false);
+                                        await persist(next);
                                       })
                                     }
                                   >
@@ -965,15 +967,7 @@ function App() {
                       <button
                         className="outline"
                         disabled={busy || !historyReady}
-                        onClick={() =>
-                          act(() =>
-                            persist(
-                              currentEntries,
-                              Boolean(log?.completed) &&
-                                completed === day.exercises.length,
-                            ),
-                          )
-                        }
+                        onClick={() => act(() => persist(currentEntries))}
                       >
                         {selected > today
                           ? "Save planned weights"
@@ -985,13 +979,14 @@ function App() {
                       disabled={
                         busy ||
                         !historyReady ||
-                        completed < day.exercises.length ||
+                        completed === 0 ||
                         selected > today
                       }
                       onClick={() =>
                         act(async () => {
                           await persist(currentEntries, true);
-                          setCelebration((value) => value + 1);
+                          if (!log?.completed)
+                            setCelebration((value) => value + 1);
                         })
                       }
                     >

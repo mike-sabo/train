@@ -124,6 +124,22 @@ async function fixture(t) {
   };
 }
 
+test("skipped-exercise migration can be undone and applied again", async (t) => {
+  const { db } = await fixture(t);
+  const run = (file) => db.query(readFileSync(`supabase/${file}`, "utf8"));
+  const definition = async () =>
+    (
+      await db.query(
+        "select pg_get_functiondef('public.tt_rpc(text,jsonb,text,text)'::regprocedure) as body",
+      )
+    ).rows[0].body;
+  const migrated = await definition();
+  await run("operations/undo_complete_with_skipped_exercises.sql");
+  assert.match(await definition(), /Check off each exercise before/);
+  await run("migrations/20261231120000_complete_with_skipped_exercises.sql");
+  assert.equal(await definition(), migrated);
+});
+
 test("version 5 migration preserves saved workouts and pinned blocks while new blocks require three sets", async (t) => {
   const f = await fixture(t);
   const owner = await f.login("mike@example.com");
@@ -794,6 +810,31 @@ test("workouts persist across devices with privacy, atomic revisions, history, t
     )
   ).data.history;
   assert.equal(history[day.exercises[0].id].sets[0].weight, 20);
+  const nothingDone = structuredClone(body);
+  for (const entry of Object.values(nothingDone.entries)) entry.done = false;
+  const firstId = day.exercises[0].id;
+  const skipped = {
+    ...body,
+    entries: { ...nothingDone.entries, [firstId]: entries[firstId] },
+  };
+  const saveOwner = (log) =>
+    f.request(`/logs/${previousMonday}`, log, owner, "PUT");
+  const ownerCompleted = async () =>
+    (
+      await f.request(`/state?week=${previousMonday}`, undefined, owner)
+    ).data.logs.find((l) => l.member_id === 1).completed;
+  assert.equal(
+    (await saveOwner({ ...nothingDone, completed: false, revision: 1 })).status,
+    200,
+  );
+  assert.equal(await ownerCompleted(), 0);
+  assert.equal((await saveOwner({ ...skipped, revision: 2 })).status, 200);
+  assert.equal(await ownerCompleted(), 1);
+  for (const entries of [nothingDone.entries, {}]) {
+    const result = await saveOwner({ ...skipped, entries, revision: 3 });
+    assert.equal(result.status, 400);
+    assert.match(result.data.error, /at least one exercise/);
+  }
   const invalid = structuredClone(body);
   invalid.revision = 1;
   invalid.entries[day.exercises[0].id].sets.pop();

@@ -208,17 +208,22 @@ test("workouts are durable, scoped to the signed-in member, and preserve plan ve
     (await request("/logs/" + addDays(today(), 7), log, owner, "PUT")).status,
     400,
   );
-  assert.equal(
-    (
-      await request(
-        "/logs/" + date,
-        { entries: {}, completed: true, revision: 1 },
-        owner,
-        "PUT",
-      )
-    ).status,
-    400,
-  );
+  const nothingDone = structuredClone(log);
+  for (const entry of Object.values(nothingDone.entries)) entry.done = false;
+  const firstId = plan.days[0].exercises[0].id;
+  const skipped = {
+    ...log,
+    entries: { ...nothingDone.entries, [firstId]: entries[firstId] },
+  };
+  const save = (body) => request("/logs/" + date, body, owner, "PUT");
+  const reopened = { ...nothingDone, completed: false, revision: 1 };
+  assert.equal((await save(reopened)).status, 200);
+  assert.equal((await save({ ...skipped, revision: 2 })).status, 200);
+  for (const entries of [nothingDone.entries, {}]) {
+    const result = await save({ ...skipped, entries, revision: 3 });
+    assert.equal(result.status, 400);
+    assert.match(result.data.error, /at least one exercise/);
+  }
   await request(
     "/invites",
     { name: "Jason", email: "jason@example.com" },
