@@ -654,7 +654,13 @@ function App() {
                         >
                           <div className="exercise-group-heading">
                             <h3>{name}</h3>
-                            <span>
+                            <span
+                              className={
+                                exercises.every((e) => entry(e).done)
+                                  ? "done"
+                                  : ""
+                              }
+                            >
                               {exercises.filter((e) => entry(e).done).length} /{" "}
                               {exercises.length} complete
                             </span>
@@ -722,7 +728,9 @@ function App() {
                                       })
                                     }
                                   >
-                                    {ent.done && <Check size={20} />}
+                                    {ent.done && (
+                                      <Check size={28} strokeWidth={3} />
+                                    )}
                                   </button>
                                   <div className="exercise-name">
                                     <h3>{variant.name}</h3>
