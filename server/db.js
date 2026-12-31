@@ -40,6 +40,7 @@ export function database(path) {
     "foundation-v4.json",
     "foundation-v5.json",
     "foundation-v6.json",
+    "free-weight-v1.json",
   ]) {
     const plan = planSchema.parse(
       JSON.parse(

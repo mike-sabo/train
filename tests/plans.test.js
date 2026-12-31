@@ -6,13 +6,15 @@ import { join } from "node:path";
 import { latestPlanVersions } from "../shared/plans.js";
 import { database } from "../server/db.js";
 import { planSchema } from "../server/schema.js";
+import { exerciseIdentity, groupExercises } from "../shared/workouts.js";
 
-const readPlan = (version) =>
+const readPlan = (version, name = "foundation") =>
   JSON.parse(
-    readFileSync(
-      new URL(`../plans/foundation-v${version}.json`, import.meta.url),
-    ),
+    readFileSync(new URL(`../plans/${name}-v${version}.json`, import.meta.url)),
   );
+const freeWeight = readPlan(1, "free-weight");
+const variants = (day) =>
+  day.exercises.flatMap((exercise) => [exercise, ...exercise.substitutions]);
 
 test("Foundation version 5 gives every exercise and substitution three sets while preserving the routine", () => {
   const previous = readPlan(4);
@@ -85,10 +87,18 @@ test("local seeding adds version 5 without changing older plans, pinned blocks, 
     .prepare("SELECT body FROM plans")
     .all()
     .map((row) => JSON.parse(row.body));
-  assert.equal(plans.length, 6);
+  assert.equal(plans.length, 7);
   for (const plan of plans)
-    assert.deepEqual(plan, planSchema.parse(readPlan(plan.version)));
-  assert.deepEqual(latestPlanVersions(plans), [planSchema.parse(readPlan(6))]);
+    assert.deepEqual(
+      plan,
+      planSchema.parse(
+        plan.id === freeWeight.id ? freeWeight : readPlan(plan.version),
+      ),
+    );
+  assert.deepEqual(latestPlanVersions(plans), [
+    planSchema.parse(readPlan(6)),
+    planSchema.parse(freeWeight),
+  ]);
 });
 
 test("the plan picker shows the latest revision while retaining older plans for history", () => {
@@ -125,6 +135,55 @@ test("Foundation version 6 adds only Wednesday machines and preserves existing e
     [
       { id: "machine-shoulder-press", sets: 3 },
       { id: "pec-fly-machine", sets: 3 },
+    ],
+  );
+});
+
+test("the free-weight plan runs eight weeks at three sets of 8–12 with every exercise in a body group", () => {
+  assert.equal(planSchema.safeParse(freeWeight).success, true);
+  assert.equal(freeWeight.weeks, 8);
+  for (const day of freeWeight.days) {
+    for (const variant of variants(day)) {
+      assert.equal(variant.sets, 3, `${day.id}: ${variant.id}`);
+      assert.match(variant.reps, /^8–12(\/arm)?$/);
+    }
+    assert.ok(
+      groupExercises(day.exercises).every(
+        (group) => group.name !== "Other exercises",
+      ),
+    );
+  }
+});
+
+test("the free-weight plan carries over history only for shared exercises and keeps the dumbbell swaps", () => {
+  const known = new Set(
+    readPlan(6).days.flatMap(variants).map(exerciseIdentity),
+  );
+  const planned = freeWeight.days.flatMap(variants);
+  const carriedOver = planned.filter((v) => known.has(exerciseIdentity(v)));
+  assert.deepEqual([...new Set(carriedOver.map((v) => v.id))].sort(), [
+    "biceps",
+    "cable-row",
+    "chest-press",
+    "dumbbell-rdl",
+    "incline-press",
+    "lat-pulldown",
+    "lateral-raise",
+    "leg-curl",
+    "leg-extension",
+    "machine-shoulder-press",
+    "pec-fly-machine",
+  ]);
+  assert.deepEqual(
+    freeWeight.days.map((day) =>
+      day.exercises
+        .filter((e) => e.substitutions.length)
+        .map((e) => [e.id, ...e.substitutions.map((s) => s.id)]),
+    ),
+    [
+      [["cable-lateral-raise", "lateral-raise"]],
+      [["face-away-cable-curl", "biceps"]],
+      [["cable-lateral-raise", "lateral-raise"]],
     ],
   );
 });

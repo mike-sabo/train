@@ -185,6 +185,17 @@ test("body groups keep the first group order and the exercise order within each 
   assert.deepEqual(groupExercises([]), []);
 });
 
+test("the two exercises on the pec fly machine sit under the muscles they work", () => {
+  const groups = groupExercises([
+    { id: "pec-fly-machine", name: "Pectoral Fly Machine" },
+    { id: "rear-shoulder-fly-machine", name: "Rear Shoulder Fly Machine" },
+  ]);
+  assert.deepEqual(
+    groups.map((group) => group.name),
+    ["Chest", "Shoulders"],
+  );
+});
+
 test("blank planned entries pick up history recorded after the plan was saved", () => {
   const exercise = { id: "press", sets: 3 };
   const saved = makeEntry(exercise);
