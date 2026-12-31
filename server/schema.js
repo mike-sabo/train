@@ -83,7 +83,17 @@ export function today() {
   }).format(new Date());
 }
 
+export const blockSchema = z.object({
+  planKey: z.string().max(100),
+  start: dateSchema,
+  weeks: z.number().int().min(1).max(52),
+  // IDs of the blocks the admin agreed to replace.
+  replaces: z.array(z.int32().positive()).max(100).default([]),
+});
+
 export const logSchema = z.object({
+  // Pages opened before plan switching do not send this and must reload.
+  blockId: z.int32({ error: "Reload the page before saving." }).positive(),
   revision: z.number().int().min(0),
   entries: z.record(
     z.string(),

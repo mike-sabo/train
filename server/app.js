@@ -2,7 +2,14 @@ import express from "express";
 import { randomBytes, randomInt, createHash } from "node:crypto";
 import { z } from "zod";
 import { database } from "./db.js";
-import { planSchema, logSchema, dateSchema, addDays, today } from "./schema.js";
+import {
+  planSchema,
+  blockSchema,
+  logSchema,
+  dateSchema,
+  addDays,
+  today,
+} from "./schema.js";
 import { themes } from "../shared/themes.js";
 import { previousExercises } from "./history.js";
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
@@ -364,28 +371,54 @@ export function createApp(config = {}) {
     res.json({ ok: true });
   });
   app.post("/api/blocks", owner, (req, res) => {
-    const { planKey, start, weeks } = z
-      .object({
-        planKey: z.string(),
-        start: dateSchema,
-        weeks: z.number().int().min(1).max(52),
-      })
-      .parse(req.body);
+    const { planKey, start, weeks, replaces } = blockSchema.parse(req.body);
     if (!db.prepare("SELECT key FROM plans WHERE key=?").get(planKey))
       fail(400, "Choose an existing plan.");
     const end = addDays(start, weeks * 7 - 1);
+    const overlaps = db
+      .prepare("SELECT id,start FROM blocks WHERE start<=? AND end>=?")
+      .all(end, start);
     if (
-      db
-        .prepare("SELECT id FROM blocks WHERE start<=? AND end>=?")
-        .get(end, start)
+      overlaps.length !== new Set(replaces).size ||
+      !overlaps.every((block) => replaces.includes(block.id))
     )
-      fail(
-        409,
-        "This block overlaps an existing training block. Choose a later start date.",
-      );
-    db.prepare(
-      "INSERT INTO blocks(plan_key,start,end,weeks) VALUES (?,?,?,?)",
-    ).run(planKey, start, end, weeks);
+      fail(409, "The training schedule changed. Reload before trying again.");
+    if (overlaps.length) {
+      if (start < today())
+        fail(400, "Choose today or a later date to switch plans.");
+      const checkedOff = db
+        .prepare(
+          "SELECT 1 FROM logs l, json_each(l.body) e WHERE l.date>=? AND json_extract(e.value,'$.done')",
+        )
+        .get(start);
+      if (checkedOff)
+        fail(
+          409,
+          "A workout on or after that date is already checked off. Choose a later start date.",
+        );
+    }
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      // Insert first: SQLite can reuse a deleted ID, which would hide the switch from open pages.
+      db.prepare(
+        "INSERT INTO blocks(plan_key,start,end,weeks) VALUES (?,?,?,?)",
+      ).run(planKey, start, end, weeks);
+      for (const block of overlaps) {
+        db.prepare("DELETE FROM logs WHERE block_id=? AND date>=?").run(
+          block.id,
+          start,
+        );
+        if (block.start < start)
+          db.prepare(
+            "UPDATE blocks SET end=?,weeks=CAST((julianday(?)-julianday(start)+6)/7 AS INTEGER) WHERE id=?",
+          ).run(addDays(start, -1), start, block.id);
+        else db.prepare("DELETE FROM blocks WHERE id=?").run(block.id);
+      }
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
     res.json({ ok: true });
   });
   app.put("/api/logs/:date", (req, res) => {
@@ -403,6 +436,8 @@ export function createApp(config = {}) {
       )
       .get(date, date);
     if (!block) fail(400, "No training block is scheduled for this date.");
+    if (data.blockId !== block.id)
+      fail(409, "The plan for this day changed. Reload before saving again.");
     const plan = JSON.parse(block.body),
       day = plan.days.find(
         (d) => d.weekday === new Date(`${date}T12:00:00Z`).getUTCDay(),

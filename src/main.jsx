@@ -105,6 +105,27 @@ function App() {
     logs: previewLogs,
   };
   const currentPlans = latestPlanVersions(data.plans);
+  const activeBlock = data.blocks.find(
+    (b) => b.start <= today && b.end >= today,
+  );
+  const switchingTo = (p) => activeBlock && activeBlock.plan_key !== key(p);
+  function suggestedStart(p) {
+    if (switchingTo(p)) return today;
+    const lastEnd = data.blocks.at(-1)?.end;
+    return lastEnd >= today ? add(lastEnd, 1) : monday(add(today, 6));
+  }
+  function confirmReplacing(blocks, start) {
+    const day = (date) => dateText(date, { month: "long", day: "numeric" });
+    const changes = blocks.map((b) => {
+      const { name } = data.plans.find((p) => key(p) === b.plan_key);
+      return b.start < start
+        ? `${name} will end on ${day(add(start, -1))}.`
+        : `${name}, starting ${day(b.start)}, will be removed from the schedule.`;
+    });
+    return window.confirm(
+      `${changes.join("\n")}\n\nWeights planned from ${day(start)} on will be cleared for everyone. Past workouts stay saved. Continue?`,
+    );
+  }
   const block = data.blocks.find(
       (b) => b.start <= selected && b.end >= selected,
     ),
@@ -129,8 +150,8 @@ function App() {
   useEffect(() => {
     setDraft({});
     setDirty(false);
-  }, [selected, log, data.me.id, preview]);
-  const historyContext = `${data.me.id}:${selected}:${preview}`;
+  }, [selected, block?.id, log, data.me.id, preview]);
+  const historyContext = `${data.me.id}:${selected}:${block?.id}:${preview}`;
   useEffect(() => {
     let active = true;
     setHistoryError("");
@@ -258,7 +279,12 @@ function App() {
     }
     await api(
       "/logs/" + selected,
-      { entries, completed, revision: log?.revision ?? 0 },
+      {
+        entries,
+        completed,
+        revision: log?.revision ?? 0,
+        blockId: block.id,
+      },
       "PUT",
     );
     await load();
@@ -1157,7 +1183,9 @@ function App() {
                             )
                           }
                         >
-                          Schedule plan
+                          {switchingTo(p)
+                            ? "Switch to this plan"
+                            : "Schedule plan"}
                         </button>
                       )}
                     </div>
@@ -1428,32 +1456,42 @@ function App() {
               />
             ) : (
               <ActionForm
-                title="Your next training block."
-                description="Past workouts stay linked to their original plan. Blocks cannot overlap."
-                onSubmit={(values) =>
+                title={modal.plan.name}
+                description="Everyone in your group follows this plan from the start date. Past workouts stay linked to their original plan."
+                onSubmit={(values) => {
+                  const weeks = Number(values.weeks);
+                  const end = add(values.start, weeks * 7 - 1);
+                  const replaced = data.blocks.filter(
+                    (b) => b.start <= end && b.end >= values.start,
+                  );
+                  if (
+                    replaced.length &&
+                    !confirmReplacing(replaced, values.start)
+                  )
+                    return;
                   act(async () => {
                     await api("/blocks", {
                       ...values,
-                      weeks: Number(values.weeks),
+                      weeks,
                       planKey: key(modal.plan),
+                      replaces: replaced.map((b) => b.id),
                     });
                     await load();
                     setModal(null);
-                    setNotice("Training block scheduled.");
-                  })
-                }
+                    setNotice(
+                      replaced.length
+                        ? "Plan switched."
+                        : "Training block scheduled.",
+                    );
+                  });
+                }}
                 fields={[
-                  [
-                    "start",
-                    "Start date",
-                    "date",
-                    data.blocks.length
-                      ? add(data.blocks.at(-1).end, 1)
-                      : monday(today),
-                  ],
+                  ["start", "Start date", "date", suggestedStart(modal.plan)],
                   ["weeks", "Number of weeks", "number", modal.plan.weeks],
                 ]}
-                button="Schedule block"
+                button={
+                  switchingTo(modal.plan) ? "Switch plans" : "Schedule block"
+                }
                 busy={busy}
               />
             )}
