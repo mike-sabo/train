@@ -171,6 +171,8 @@ test("the free-weight plan carries over history only for shared exercises and ke
     "lateral-raise",
     "leg-curl",
     "leg-extension",
+    "machine-shoulder-press",
+    "pec-fly-machine",
   ]);
   assert.deepEqual(
     freeWeight.days.map((day) =>

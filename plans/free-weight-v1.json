@@ -139,7 +139,7 @@
       "id": "wednesday",
       "weekday": 3,
       "name": "Wednesday",
-      "focus": "Legs, Back & Biceps",
+      "focus": "Legs, Back, Biceps, Chest & Shoulders",
       "exercises": [
         {
           "id": "dumbbell-rdl",
@@ -224,6 +224,51 @@
               }
             }
           ]
+        },
+        {
+          "id": "machine-shoulder-press",
+          "name": "Shoulder Press Machine",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=SgyUoY0IZ7A",
+            "startSeconds": 349,
+            "caption": "Starts at 5:49",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a seated machine shoulder press."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "pec-fly-machine",
+          "name": "Pectoral Fly Machine",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=fGm-ef-4PVk",
+            "startSeconds": 669,
+            "caption": "Called a pec deck · starts at 11:09",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a pec deck machine."
+          },
+          "substitutions": []
+        },
+        {
+          "id": "rear-shoulder-fly-machine",
+          "name": "Rear Shoulder Fly Machine",
+          "sets": 3,
+          "reps": "8–12",
+          "demo": {
+            "instructor": "Jeff Nippard",
+            "url": "https://www.youtube.com/watch?v=qfc70k40318",
+            "startSeconds": 242,
+            "caption": "Back fly on the pec fly machine · starts at 4:02",
+            "verifiedOn": "2026-12-31",
+            "verification": "YouTube title and creator checked. Still frames from this point show a reverse fly on a pec deck machine."
+          },
+          "substitutions": []
         }
       ]
     },

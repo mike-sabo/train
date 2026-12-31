@@ -84,7 +84,7 @@ export function groupExercises(exercises) {
       ? "Back"
       : /leg|squat|deadlift|glute|hip thrust|calf|lunge/.test(name)
         ? "Legs"
-        : /chest|bench|fly/.test(name)
+        : /chest|bench|^(?!rear ).*fly/.test(name)
           ? "Chest"
           : /shoulder|landmine.*press|lateral raise|overhead press/.test(name)
             ? "Shoulders"
