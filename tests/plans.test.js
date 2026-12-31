@@ -6,13 +6,15 @@ import { join } from "node:path";
 import { latestPlanVersions } from "../shared/plans.js";
 import { database } from "../server/db.js";
 import { planSchema } from "../server/schema.js";
-import { groupExercises } from "../shared/workouts.js";
+import { exerciseIdentity, groupExercises } from "../shared/workouts.js";
 
 const readPlan = (version, name = "foundation") =>
   JSON.parse(
     readFileSync(new URL(`../plans/${name}-v${version}.json`, import.meta.url)),
   );
 const freeWeight = readPlan(1, "free-weight");
+const variants = (day) =>
+  day.exercises.flatMap((exercise) => [exercise, ...exercise.substitutions]);
 
 test("Foundation version 5 gives every exercise and substitution three sets while preserving the routine", () => {
   const previous = readPlan(4);
@@ -137,18 +139,44 @@ test("Foundation version 6 adds only Wednesday machines and preserves existing e
   );
 });
 
-test("the free-weight plan uses three sets of 8–12 and gives every exercise a body group", () => {
+test("the free-weight plan runs eight weeks at three sets of 8–12 with every exercise in a body group", () => {
   assert.equal(planSchema.safeParse(freeWeight).success, true);
+  assert.equal(freeWeight.weeks, 8);
   for (const day of freeWeight.days) {
-    for (const exercise of day.exercises)
-      for (const variant of [exercise, ...exercise.substitutions]) {
-        assert.equal(variant.sets, 3, `${day.id}: ${variant.id}`);
-        assert.match(variant.reps, /^8–12(\/arm)?$/);
-      }
+    for (const variant of variants(day)) {
+      assert.equal(variant.sets, 3, `${day.id}: ${variant.id}`);
+      assert.match(variant.reps, /^8–12(\/arm)?$/);
+    }
     assert.ok(
       groupExercises(day.exercises).every(
         (group) => group.name !== "Other exercises",
       ),
     );
+  }
+});
+
+test("the free-weight plan starts plate-loaded lifts fresh and keeps the dumbbell swaps", () => {
+  const known = new Set(
+    readPlan(6).days.flatMap(variants).map(exerciseIdentity),
+  );
+  const [monday, wednesday, friday] = freeWeight.days.map(
+    (day) => new Map(day.exercises.map((e) => [e.id, e])),
+  );
+  for (const lift of [
+    monday.get("plate-loaded-leg-press"),
+    friday.get("plate-loaded-leg-press"),
+    friday.get("plate-loaded-calf-raise"),
+  ])
+    assert.equal(known.has(exerciseIdentity(lift)), false);
+  for (const [exercise, swap] of [
+    [monday.get("cable-lateral-raise"), "lateral-raise"],
+    [wednesday.get("face-away-cable-curl"), "biceps"],
+    [friday.get("cable-lateral-raise"), "lateral-raise"],
+  ]) {
+    assert.deepEqual(
+      exercise.substitutions.map((s) => s.id),
+      [swap],
+    );
+    assert.ok(known.has(exerciseIdentity(exercise.substitutions[0])));
   }
 });
