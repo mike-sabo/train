@@ -35,7 +35,9 @@ Use a fresh dedicated project. Do not apply the initial migration to an unrelate
 
 Apply `20261231180000_switch_plans`, publish its frontend, then deploy the Edge Function. The function goes last because it asks pages opened before the update to reload before saving. To turn switching off, run `supabase/operations/undo_switch_plans.sql`, then mark `20261231180000` as reverted and remove its file as above. Leave the frontend and Edge Function in place: they stop older pages from overwriting newer weights. Switches already made stay in place.
 
-The `train` project (`swlunkwtghtbbaxigbez`) has the migrations through `20261231120000_complete_with_skipped_exercises` applied. Its single owner is configured privately in the database; the October 26–December 20 training block is scheduled on version 5. The private tables intentionally have RLS enabled without browser policies: their only caller is the server role. Supabase's informational [RLS without policies notice](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy) is expected for this design. Newly created indexes can also show [unused-index notices](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index) until real traffic uses them.
+Apply `20270101120000_personal_plans`, then publish its frontend, which needs the new schedule data. The Edge Function does not change. The migration gives each member a copy of the shared schedule and links their saved workouts to it. To undo it, publish the earlier frontend, run `supabase/operations/undo_personal_plans.sql`, then mark `20270101120000` as reverted and remove its file as above. The undo stops without changing anything once a member's schedule differs from the admin's. Undo it before running `undo_switch_plans.sql`.
+
+The `train` project (`swlunkwtghtbbaxigbez`) has the migrations through `20261231180000_switch_plans` applied. Its single owner is configured privately in the database; the October 26–December 20 training block is scheduled on version 5. The private tables intentionally have RLS enabled without browser policies: their only caller is the server role. Supabase's informational [RLS without policies notice](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy) is expected for this design. Newly created indexes can also show [unused-index notices](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index) until real traffic uses them.
 
 ## 2. Configure email and the admin
 
@@ -92,8 +94,8 @@ Run **Check and publish Train Together** manually after configuring the variable
 
 1. Open the HTTPS domain. Verify the manifest, icons, theme picker, and exercise videos.
 2. Sign in with the configured owner email and its delivered code. Confirm the account is Mike with admin controls.
-3. Add version 5 with its database migration or the admin’s plan import, then schedule it. Existing blocks stay on their original version until the admin switches plans. Invite Jason through the Group screen using his email. Invitations send real email only when you submit them.
-4. Have a member accept the invitation. Confirm they cannot manage members, publish plans, schedule blocks, or see another member's weights and reps.
+3. Add version 5 with its database migration or the admin’s plan import, then schedule it. Existing blocks stay on their original version until each member switches plans. Invite Jason through the Group screen using his email. Invitations send real email only when you submit them.
+4. Have a member accept the invitation. Confirm they can schedule their own plan without changing anyone else's, and cannot manage members, import plans, or see another member's weights and reps.
 5. Save a workout, reload, and reopen from a phone. Verify previous sets, independent set edits, and personal themes survive.
 6. Test revoke and re-invite with a test account. Access should stop immediately and its history should be preserved.
 7. Add the website to the phone's Home Screen. It still needs internet access to load and save workouts.

@@ -52,7 +52,7 @@ test("local seeding adds version 5 without changing older plans, pinned blocks, 
   t.after(() => db.close());
   db.prepare("DELETE FROM plans WHERE key=?").run("three-day-foundation@5");
   db.exec(`INSERT INTO members(id,name,email,role) VALUES(1,'Test','test@example.com','owner');
-    INSERT INTO blocks VALUES(1,'three-day-foundation@4','2026-10-19','2026-12-13',8)`);
+    INSERT INTO blocks VALUES(1,'three-day-foundation@4','2026-10-19','2026-12-13',8,1)`);
   const previous = readPlan(4);
   const entries = Object.fromEntries(
     previous.days[0].exercises.map((exercise) => [

@@ -35,9 +35,7 @@ async function fixture(t, path = ":memory:", config = {}) {
     // Send the block the app would be showing, unless the test chooses one.
     if (method === "PUT" && path.startsWith("/logs/"))
       body = {
-        blockId: app.locals.db
-          .prepare("SELECT id FROM blocks WHERE ? BETWEEN start AND end")
-          .get(path.slice(6))?.id,
+        blockId: await shownBlock(path.slice(6), cookie),
         ...body,
       };
     const r = await fetch(base + "/api" + path, {
@@ -54,6 +52,10 @@ async function fixture(t, path = ":memory:", config = {}) {
       data: await r.json(),
       cookie: r.headers.get("set-cookie")?.split(";")[0],
     };
+  }
+  async function shownBlock(date, cookie) {
+    const { data } = await request("/state", undefined, cookie);
+    return data.blocks?.find((b) => b.start <= date && b.end >= date)?.id;
   }
   async function login(email) {
     const sent = await request("/auth/send", { email });
@@ -238,6 +240,7 @@ test("workouts are durable, scoped to the signed-in member, and preserve plan ve
     owner,
   );
   const jason = await login("jason@example.com");
+  await request("/blocks", { planKey, start: date, weeks: 8 }, jason);
   await request(
     "/logs/" + date,
     { entries: {}, completed: false, revision: 0, member_id: 1 },
@@ -311,20 +314,23 @@ test("switching plans keeps earlier workouts and clears what was planned after t
   const oldKey = "three-day-foundation@5";
   const newKey = "three-day-foundation@4";
   const lastBlock = addDays(start, 140);
-  for (const block of [start, addDays(start, 56), lastBlock])
-    assert.equal(
-      (
-        await request(
-          "/blocks",
-          { planKey: oldKey, start: block, weeks: 8 },
-          owner,
-        )
-      ).status,
-      200,
-    );
-  const blockIds = async () =>
-    (await request("/state", undefined, owner)).data.blocks.map((b) => b.id);
+  for (const token of [owner, jason])
+    for (const block of [start, addDays(start, 56), lastBlock])
+      assert.equal(
+        (
+          await request(
+            "/blocks",
+            { planKey: oldKey, start: block, weeks: 8 },
+            token,
+          )
+        ).status,
+        200,
+      );
+  const blocksFor = async (token) =>
+    (await request("/state", undefined, token)).data.blocks;
+  const blockIds = async () => (await blocksFor(owner)).map((b) => b.id);
   const [currentId, nextId] = await blockIds();
+  const jasonBlocks = await blocksFor(jason);
   const save = (
     token,
     date,
@@ -352,7 +358,7 @@ test("switching plans keeps earlier workouts and clears what was planned after t
     [owner, start, "leg-press", { done: true }],
     [owner, plannedMonday, "leg-press"],
     [owner, switchDay, "biceps"],
-    [jason, switchDay, "biceps"],
+    [jason, switchDay, "biceps", { blockId: jasonBlocks[0].id }],
   ])
     assert.equal((await save(token, date, exercise, options)).status, 200);
   db.prepare("INSERT INTO logs VALUES (1,?,1,'today',?,0,1)").run(
@@ -366,7 +372,7 @@ test("switching plans keeps earlier workouts and clears what was planned after t
     replaces: [currentId, nextId],
   };
   for (const [body, token, status, error] of [
-    [change, jason, 403, /admin/],
+    [change, jason, 409, /schedule changed/],
     [{ ...change, replaces: [currentId] }, owner, 409, /schedule changed/],
     [
       { ...change, start: addDays(today(), -1) },
@@ -399,31 +405,70 @@ test("switching plans keeps earlier workouts and clears what was planned after t
   const expectedDates = [start, today(), plannedMonday];
   assert.deepEqual(
     db
-      .prepare("SELECT plan_key,start,end,weeks FROM blocks ORDER BY start")
+      .prepare(
+        "SELECT plan_key,start,end,weeks FROM blocks WHERE member_id=1 ORDER BY start",
+      )
       .all()
       .map((block) => ({ ...block })),
     expectedBlocks,
   );
   assert.deepEqual(
     db
-      .prepare("SELECT date FROM logs ORDER BY date")
+      .prepare("SELECT date FROM logs WHERE member_id=1 ORDER BY date")
       .all()
       .map((log) => log.date),
     expectedDates,
   );
-  const oldPage = await save(jason, switchDay, "biceps", { blockId: null });
+  const oldPage = await save(owner, switchDay, "biceps", { blockId: null });
   assert.equal(oldPage.status, 400);
   assert.match(oldPage.data.error, /Reload the page/);
-  const stale = await save(jason, switchDay, "biceps");
+  const stale = await save(owner, switchDay, "biceps");
   assert.equal(stale.status, 409);
   assert.match(stale.data.error, /plan for this day changed/);
   // Version 4 has two sets of this exercise, so this only saves against the new plan.
   const [, switchedId] = await blockIds();
   assert.equal(
-    (await save(jason, switchDay, "biceps", { sets: 2, blockId: switchedId }))
+    (await save(owner, switchDay, "biceps", { sets: 2, blockId: switchedId }))
       .status,
     200,
   );
+  // The owner's switch leaves Jason's schedule and planned weights alone.
+  assert.deepEqual(await blocksFor(jason), jasonBlocks);
+  const jasonWeek = (
+    await request(`/state?week=${plannedMonday}`, undefined, jason)
+  ).data;
+  assert.ok(jasonWeek.logs.some((l) => l.date === switchDay && l.body?.biceps));
+  assert.deepEqual(
+    jasonWeek.groupBlocks
+      .filter((b) => b.start <= switchDay && b.end >= switchDay)
+      .map((b) => [b.member_id, b.plan_key])
+      .sort(),
+    [
+      [1, newKey],
+      [2, oldKey],
+    ],
+  );
+  // Members switch for themselves, whatever the owner has already checked off.
+  const ownerBlocks = await blocksFor(owner);
+  assert.equal(
+    (
+      await request(
+        "/blocks",
+        {
+          ...change,
+          start: today(),
+          replaces: jasonBlocks.slice(0, 2).map((b) => b.id),
+        },
+        jason,
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (await blocksFor(jason)).find((b) => b.start === today()).plan_key,
+    newKey,
+  );
+  assert.deepEqual(await blocksFor(owner), ownerBlocks);
   // Switching again on the block's first day replaces it entirely.
   const again = { ...change, planKey: oldKey, replaces: [switchedId] };
   assert.equal((await request("/blocks", again, owner)).status, 200);
@@ -473,7 +518,7 @@ test("only the admin can revoke access, and removal preserves history across a f
   await request(
     "/blocks",
     { planKey: "three-day-foundation@2", start: date, weeks: 8 },
-    owner,
+    jason,
   );
   await request(
     "/logs/" + date,
@@ -618,12 +663,7 @@ test("pending invitations can be revoked and members cannot grant themselves pri
   );
   await request("/invites", { name: "Jason", email: member.email }, owner);
   const jason = await login(member.email);
-  for (const path of [
-    "/invites",
-    "/plans",
-    "/blocks",
-    `/members/${member.id}/revoke`,
-  ]) {
+  for (const path of ["/invites", "/plans", `/members/${member.id}/revoke`]) {
     assert.equal((await request(path, {}, jason)).status, 403);
   }
   assert.equal(
@@ -784,6 +824,40 @@ test("upgrading existing accounts preserves their roles, sessions, and active st
   assert.equal(
     (await request("/state", undefined, member)).data.me.role,
     "member",
+  );
+});
+
+test("upgrading a shared schedule gives each member a copy and keeps their workouts linked", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "train-together-upgrade-test-"));
+  const path = join(dir, "test.sqlite");
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const old = new DatabaseSync(path);
+  old.exec(`
+    CREATE TABLE members(id INTEGER PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,role TEXT NOT NULL CHECK(role IN ('owner','member')),joined INTEGER);
+    CREATE TABLE plans(key TEXT PRIMARY KEY,body TEXT NOT NULL);
+    CREATE TABLE blocks(id INTEGER PRIMARY KEY,plan_key TEXT REFERENCES plans(key),start TEXT NOT NULL,end TEXT NOT NULL,weeks INTEGER NOT NULL);
+    CREATE TABLE logs(member_id INTEGER REFERENCES members(id),date TEXT NOT NULL,block_id INTEGER REFERENCES blocks(id),day_id TEXT NOT NULL,body TEXT NOT NULL,completed INTEGER NOT NULL DEFAULT 0,revision INTEGER NOT NULL DEFAULT 1,PRIMARY KEY(member_id,date));
+    INSERT INTO members VALUES (1,'Mike','mike@example.com','owner',1),(2,'Jason','jason@example.com','member',2);
+    INSERT INTO plans VALUES ('a@1','{}'),('b@1','{}');
+    INSERT INTO blocks VALUES (1,'a@1','2026-10-26','2026-12-20',8),(2,'b@1','2026-12-21','2027-02-14',8);
+    INSERT INTO logs VALUES (1,'2026-10-26',1,'monday','{}',1,1),(2,'2026-10-26',1,'monday','{}',1,1),(2,'2026-12-21',2,'monday','{}',1,1);
+  `);
+  old.close();
+  const { app } = await fixture(t, path);
+  const rows = app.locals.db
+    .prepare(
+      `SELECT b.member_id,b.plan_key,l.date FROM blocks b LEFT JOIN logs l
+       ON l.block_id=b.id AND l.member_id=b.member_id ORDER BY b.member_id,b.start`,
+    )
+    .all();
+  assert.deepEqual(
+    rows.map((row) => Object.values(row)),
+    [
+      [1, "a@1", "2026-10-26"],
+      [1, "b@1", null],
+      [2, "a@1", "2026-10-26"],
+      [2, "b@1", "2026-12-21"],
+    ],
   );
 });
 
@@ -986,26 +1060,12 @@ test("previous sets use only earlier completed matching exercises from the signe
   const friday = addDays(monday, 4);
   const nextMonday = addDays(monday, 7);
   const nextFriday = addDays(monday, 11);
-  assert.equal(
-    (
-      await request(
-        "/blocks",
-        { planKey: "three-day-foundation@2", start: monday, weeks: 1 },
-        owner,
-      )
-    ).status,
-    200,
-  );
-  assert.equal(
-    (
-      await request(
-        "/blocks",
-        { planKey: "three-day-foundation@3", start: nextMonday, weeks: 2 },
-        owner,
-      )
-    ).status,
-    200,
-  );
+  for (const cookie of [owner, jason])
+    for (const block of [
+      { planKey: "three-day-foundation@2", start: monday, weeks: 1 },
+      { planKey: "three-day-foundation@3", start: nextMonday, weeks: 2 },
+    ])
+      assert.equal((await request("/blocks", block, cookie)).status, 200);
   const sets = [
     { weight: 120, reps: 12 },
     { weight: 115, reps: 10 },
