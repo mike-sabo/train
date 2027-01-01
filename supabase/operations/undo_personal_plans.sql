@@ -21,6 +21,8 @@ begin
   update tt_private.logs l set block_id=shared.id from tt_private.blocks personal, tt_private.blocks shared
     where personal.id=l.block_id and shared.start=personal.start and shared.id>last_personal_id;
   delete from tt_private.blocks where id<=last_personal_id;
+  -- An open admin page would otherwise schedule for everyone while saying only their own plan changes.
+  delete from tt_private.sessions where member_id=owner_id;
   alter table tt_private.blocks drop column member_id;
 
   foreach rule slice 1 in array array[

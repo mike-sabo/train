@@ -162,10 +162,10 @@ test("rule migrations can be undone and applied again", async (t) => {
 
 test("each member gets a copy of the shared schedule, which can be undone until someone switches", async (t) => {
   const { db, run, login, invite, request } = await fixture(t);
-  const owner = await login("mike@example.com");
-  await invite(owner);
+  const admin = await login("mike@example.com");
+  await invite(admin);
   await login("jason@example.com");
-  await invite(owner, "Friend", "friend@example.com");
+  await invite(admin, "Friend", "friend@example.com");
   await db.query(
     "update tt_private.members set removed_at=1 where name='Friend'",
   );
@@ -199,11 +199,15 @@ test("each member gets a copy of the shared schedule, which can be undone until 
     ).rows.map((row) => row.member_id),
     [1, 2, 3],
   );
+  let owner = await login("mike@example.com");
   const openPage = (await request("/state", undefined, owner)).data.blocks;
   await run("operations/undo_personal_plans.sql");
   const undone = await workouts();
   assert.deepEqual(undone.map(withoutBlock), shared.map(withoutBlock));
   assert.equal(new Set(undone.map((log) => log.block_id)).size, 2);
+  const emptyWeek = { planKey, start: "2030-01-07", weeks: 1 };
+  assert.equal((await request("/blocks", emptyWeek, owner)).status, 401);
+  owner = await login("mike@example.com");
   const staleSwitch = await request(
     "/blocks",
     {
@@ -232,8 +236,7 @@ test("each member gets a copy of the shared schedule, which can be undone until 
     [],
   );
   const jason = await login("jason@example.com");
-  const later = { planKey, start: "2030-01-07", weeks: 1 };
-  assert.equal((await request("/blocks", later, jason)).status, 200);
+  assert.equal((await request("/blocks", emptyWeek, jason)).status, 200);
   await assert.rejects(
     run("operations/undo_personal_plans.sql"),
     /block the admin does not/,
