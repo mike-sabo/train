@@ -4,9 +4,9 @@ export function previousExercises(db, memberId, before) {
   const target = db
     .prepare(
       `SELECT p.body FROM blocks b JOIN plans p ON p.key=b.plan_key
-    WHERE b.start<=? AND b.end>=?`,
+    WHERE b.member_id=? AND b.start<=? AND b.end>=?`,
     )
-    .get(before, before);
+    .get(memberId, before, before);
   if (!target) return {};
   const rows = db
     .prepare(

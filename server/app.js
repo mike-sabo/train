@@ -147,8 +147,7 @@ export function createApp(config = {}) {
   function owner(req, res, next) {
     if (req.member.role !== "owner")
       return res.status(403).json({
-        error:
-          "Only Mike’s admin account can manage members, plans, and training blocks.",
+        error: "Only Mike’s admin account can manage members and import plans.",
       });
     next();
   }
@@ -272,7 +271,15 @@ export function createApp(config = {}) {
         .prepare("SELECT body FROM plans")
         .all()
         .map((p) => JSON.parse(p.body)),
-      blocks: db.prepare("SELECT * FROM blocks ORDER BY start").all(),
+      blocks: db
+        .prepare("SELECT * FROM blocks WHERE member_id=? ORDER BY start")
+        .all(req.member.id),
+      groupBlocks: db
+        .prepare(
+          `SELECT b.* FROM blocks b JOIN members m ON m.id=b.member_id
+           WHERE b.start<=? AND b.end>=? AND m.removed_at IS NULL`,
+        )
+        .all(end, week),
       logs,
     });
   });
@@ -370,14 +377,16 @@ export function createApp(config = {}) {
     db.prepare("INSERT INTO plans VALUES (?,?)").run(key, JSON.stringify(p));
     res.json({ ok: true });
   });
-  app.post("/api/blocks", owner, (req, res) => {
+  app.post("/api/blocks", (req, res) => {
     const { planKey, start, weeks, replaces } = blockSchema.parse(req.body);
     if (!db.prepare("SELECT key FROM plans WHERE key=?").get(planKey))
       fail(400, "Choose an existing plan.");
     const end = addDays(start, weeks * 7 - 1);
     const overlaps = db
-      .prepare("SELECT id,start FROM blocks WHERE start<=? AND end>=?")
-      .all(end, start);
+      .prepare(
+        "SELECT id,start FROM blocks WHERE member_id=? AND start<=? AND end>=?",
+      )
+      .all(req.member.id, end, start);
     if (
       overlaps.length !== new Set(replaces).size ||
       !overlaps.every((block) => replaces.includes(block.id))
@@ -388,9 +397,9 @@ export function createApp(config = {}) {
         fail(400, "Choose today or a later date to switch plans.");
       const checkedOff = db
         .prepare(
-          "SELECT 1 FROM logs l, json_each(l.body) e WHERE l.date>=? AND json_extract(e.value,'$.done')",
+          "SELECT 1 FROM logs l, json_each(l.body) e WHERE l.member_id=? AND l.date>=? AND json_extract(e.value,'$.done')",
         )
-        .get(start);
+        .get(req.member.id, start);
       if (checkedOff)
         fail(
           409,
@@ -401,8 +410,8 @@ export function createApp(config = {}) {
     try {
       // Insert first: SQLite can reuse a deleted ID, which would hide the switch from open pages.
       db.prepare(
-        "INSERT INTO blocks(plan_key,start,end,weeks) VALUES (?,?,?,?)",
-      ).run(planKey, start, end, weeks);
+        "INSERT INTO blocks(member_id,plan_key,start,end,weeks) VALUES (?,?,?,?,?)",
+      ).run(req.member.id, planKey, start, end, weeks);
       for (const block of overlaps) {
         db.prepare("DELETE FROM logs WHERE block_id=? AND date>=?").run(
           block.id,
@@ -432,9 +441,9 @@ export function createApp(config = {}) {
       );
     const block = db
       .prepare(
-        "SELECT b.*,p.body FROM blocks b JOIN plans p ON p.key=b.plan_key WHERE b.start<=? AND b.end>=?",
+        "SELECT b.*,p.body FROM blocks b JOIN plans p ON p.key=b.plan_key WHERE b.member_id=? AND b.start<=? AND b.end>=?",
       )
-      .get(date, date);
+      .get(req.member.id, date, date);
     if (!block) fail(400, "No training block is scheduled for this date.");
     if (data.blockId !== block.id)
       fail(409, "The plan for this day changed. Reload before saving again.");

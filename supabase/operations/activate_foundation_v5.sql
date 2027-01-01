@@ -1,3 +1,4 @@
+-- Do not run after 20270101120000_personal_plans: this expects one shared schedule.
 -- Run once after adding Foundation version 5. This updates the existing block
 -- requested on October 26 without changing earlier plan versions or recorded sets.
 DO $activation$

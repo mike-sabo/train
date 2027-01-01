@@ -86,6 +86,13 @@ function App() {
   const currentWeek = useRef(week);
   currentWeek.current = week;
   const preview = !state;
+  const previewBlock = {
+    id: 1,
+    plan_key: key(initialPlan),
+    start: monday(today),
+    end: add(monday(today), 55),
+    weeks: 8,
+  };
   const data = state ?? {
     me: { id: 1, name: "Mike", role: "owner" },
     members: [
@@ -93,15 +100,8 @@ function App() {
       { id: 2, name: "Jason", role: "member", joined: false },
     ],
     plans: [initialPlan],
-    blocks: [
-      {
-        id: 1,
-        plan_key: key(initialPlan),
-        start: monday(today),
-        end: add(monday(today), 55),
-        weeks: 8,
-      },
-    ],
+    blocks: [previewBlock],
+    groupBlocks: [1, 2].map((member_id) => ({ ...previewBlock, member_id })),
     logs: previewLogs,
   };
   const currentPlans = latestPlanVersions(data.plans);
@@ -123,7 +123,7 @@ function App() {
         : `${name}, starting ${day(b.start)}, will be removed from the schedule.`;
     });
     return window.confirm(
-      `${changes.join("\n")}\n\nWeights planned from ${day(start)} on will be cleared for everyone. Past workouts stay saved. Continue?`,
+      `${changes.join("\n")}\n\nWeights planned from ${day(start)} on will be cleared. Past workouts stay saved. Continue?`,
     );
   }
   const block = data.blocks.find(
@@ -150,7 +150,7 @@ function App() {
   useEffect(() => {
     setDraft({});
     setDirty(false);
-  }, [selected, block?.id, log, data.me.id, preview]);
+  }, [selected, block?.id, log?.revision, data.me.id, preview]);
   const historyContext = `${data.me.id}:${selected}:${block?.id}:${preview}`;
   useEffect(() => {
     let active = true;
@@ -270,7 +270,7 @@ function App() {
           date: selected,
           body: entries,
           completed: Number(completed),
-          revision: 1,
+          revision: (log?.revision ?? 0) + 1,
         },
       ]);
       setNotice("Preview only. Sign in to save your progress.");
@@ -315,9 +315,9 @@ function App() {
   const ownCompleted = weekLogs.filter(
     (l) => l.member_id === data.me.id && l.completed,
   ).length;
-  const schedule = Array.from({ length: 7 }, (_, i) => add(week, i)).map(
-    (date) => {
-      const b = data.blocks.find((b) => b.start <= date && b.end >= date);
+  const weekSchedule = (blocks) =>
+    Array.from({ length: 7 }, (_, i) => add(week, i)).map((date) => {
+      const b = blocks.find((b) => b.start <= date && b.end >= date);
       const p = data.plans.find((p) => key(p) === b?.plan_key);
       return {
         date,
@@ -325,8 +325,8 @@ function App() {
           (d) => d.weekday === new Date(date + "T12:00:00").getDay(),
         ),
       };
-    },
-  );
+    });
+  const schedule = weekSchedule(data.blocks);
   const trainingDays = schedule.filter((s) => s.day);
   const group = (
     <>
@@ -343,6 +343,9 @@ function App() {
           const count = weekLogs.filter(
             (l) => l.member_id === m.id && l.completed,
           ).length;
+          const memberDays = weekSchedule(
+            data.groupBlocks.filter((b) => b.member_id === m.id),
+          ).filter((s) => s.day);
           return (
             <div className="member" key={m.id}>
               <div
@@ -360,13 +363,15 @@ function App() {
                 <p>
                   {!m.joined
                     ? "Invitation pending"
-                    : `${count} of ${trainingDays.length} workouts this week`}
+                    : memberDays.length
+                      ? `${count} of ${memberDays.length} workouts this week`
+                      : "No workouts scheduled this week"}
                 </p>
                 {tab === "Group" && m.email && (
                   <p className="member-email">{m.email}</p>
                 )}
                 <div className="mini-week">
-                  {trainingDays.map((s) => (
+                  {memberDays.map((s) => (
                     <span
                       key={s.date}
                       className={
@@ -451,8 +456,8 @@ function App() {
           </strong>
           <p>
             {data.me.role === "owner"
-              ? "Only you can invite or remove people, import plans, and schedule training blocks. Your admin account cannot be removed."
-              : "Log your own workouts, view the plan, and follow the group’s completion. Mike manages invitations and plans. Your detailed set logs are visible to you and Mike."}
+              ? "Only you can invite or remove people and import plans. Everyone picks their own plan. Your admin account cannot be removed."
+              : "Log your own workouts, switch plans whenever you like, and follow the group’s completion. Mike manages invitations and adds new plans. Your detailed set logs are visible to you and Mike."}
           </p>
         </div>
       )}
@@ -1174,20 +1179,18 @@ function App() {
                         <Download size={16} />
                         Export JSON
                       </button>
-                      {data.me.role === "owner" && (
-                        <button
-                          className="solid"
-                          onClick={() =>
-                            setModal(
-                              preview ? "signin" : { type: "block", plan: p },
-                            )
-                          }
-                        >
-                          {switchingTo(p)
-                            ? "Switch to this plan"
-                            : "Schedule plan"}
-                        </button>
-                      )}
+                      <button
+                        className="solid"
+                        onClick={() =>
+                          setModal(
+                            preview ? "signin" : { type: "block", plan: p },
+                          )
+                        }
+                      >
+                        {switchingTo(p)
+                          ? "Switch to this plan"
+                          : "Schedule plan"}
+                      </button>
                     </div>
                   </article>
                 ))}
@@ -1218,7 +1221,7 @@ function App() {
                   </label>
                 )}
                 <div className="card">
-                  <h3>Training blocks</h3>
+                  <h3>Your training blocks</h3>
                   {data.blocks.length ? (
                     data.blocks.map((b) => (
                       <p key={b.id}>
@@ -1457,7 +1460,7 @@ function App() {
             ) : (
               <ActionForm
                 title={modal.plan.name}
-                description="Everyone in your group follows this plan from the start date. Past workouts stay linked to their original plan."
+                description="You follow this plan from the start date. Nobody else’s plan changes, and past workouts stay linked to their original plan."
                 onSubmit={(values) => {
                   const weeks = Number(values.weeks);
                   const end = add(values.start, weeks * 7 - 1);
