@@ -199,17 +199,49 @@ test("each member gets a copy of the shared schedule, which can be undone until 
     ).rows.map((row) => row.member_id),
     [1, 2, 3],
   );
+  const openPage = (await request("/state", undefined, owner)).data.blocks;
   await run("operations/undo_personal_plans.sql");
-  assert.deepEqual(await workouts(), shared);
+  const undone = await workouts();
+  assert.deepEqual(undone.map(withoutBlock), shared.map(withoutBlock));
+  assert.equal(new Set(undone.map((log) => log.block_id)).size, 2);
+  const staleSwitch = await request(
+    "/blocks",
+    {
+      planKey,
+      start: "2027-02-01",
+      weeks: 1,
+      replaces: [openPage[1].id],
+    },
+    owner,
+  );
+  assert.equal(staleSwitch.status, 409);
   await run("migrations/20270101120000_personal_plans.sql");
+  await assert.rejects(
+    db.query(
+      `update tt_private.logs set block_id=(select min(id) from tt_private.blocks where member_id=1)
+       where member_id=2`,
+    ),
+    /logs_member_block_fkey/,
+  );
+  const week = (await request("/state?week=2026-12-21", undefined, owner)).data;
+  assert.deepEqual(week.groupBlocks.map((b) => b.member_id).sort(), [1, 2]);
+  await invite(owner, "New", "new@example.com");
+  const newcomer = await login("new@example.com");
+  assert.deepEqual(
+    (await request("/state", undefined, newcomer)).data.blocks,
+    [],
+  );
   const jason = await login("jason@example.com");
   const later = { planKey, start: "2030-01-07", weeks: 1 };
   assert.equal((await request("/blocks", later, jason)).status, 200);
   await assert.rejects(
     run("operations/undo_personal_plans.sql"),
-    /different schedule/,
+    /block the admin does not/,
   );
-  assert.equal((await workouts()).length, 6);
+  assert.deepEqual(
+    (await workouts()).map(withoutBlock),
+    shared.map(withoutBlock),
+  );
 });
 
 test("version 5 migration preserves saved workouts and pinned blocks while new blocks require three sets", async (t) => {

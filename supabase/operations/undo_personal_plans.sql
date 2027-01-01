@@ -1,24 +1,28 @@
--- Return to one schedule for everyone, managed by the admin. Run as one transaction.
-do $check$
-begin
-  if exists(select 1 from tt_private.blocks b where not exists(
-    select 1 from tt_private.blocks o join tt_private.members m on m.id=o.member_id
-    where m.role='owner' and (o.plan_key,o.start,o."end")=(b.plan_key,b.start,b."end"))) then
-    raise exception 'A member is on a different schedule from the admin, so undoing this would lose workouts.';
-  end if;
-end;
-$check$;
-update tt_private.logs l set block_id=shared.id from tt_private.blocks copy, tt_private.blocks shared
-  where copy.id=l.block_id and shared.start=copy.start
-    and shared.member_id=(select id from tt_private.members where role='owner');
-delete from tt_private.blocks where member_id<>(select id from tt_private.members where role='owner');
-alter table tt_private.blocks drop column member_id;
-
+-- Return to one schedule for everyone, managed by the admin.
+-- This is one statement, so a failed check leaves everything unchanged in any SQL tool.
 do $operation$
 declare
   definition text := pg_get_functiondef('public.tt_rpc(text,jsonb,text,text)'::regprocedure);
   rule text[];
+  owner_id integer := (select id from tt_private.members where role='owner');
+  last_personal_id integer;
 begin
+  perform pg_advisory_xact_lock(27417017);
+  if exists(select 1 from tt_private.blocks b where not exists(
+    select 1 from tt_private.blocks shared where shared.member_id=owner_id
+      and (shared.plan_key,shared.start,shared."end")=(b.plan_key,b.start,b."end"))) then
+    raise exception 'A member has a block the admin does not, so undoing this would lose their workouts.';
+  end if;
+  alter table tt_private.logs drop constraint logs_member_block_fkey;
+  -- New IDs make pages opened before the undo reload before they can switch plans or save.
+  select max(id) into last_personal_id from tt_private.blocks;
+  insert into tt_private.blocks(member_id,plan_key,start,"end",weeks)
+    select member_id,plan_key,start,"end",weeks from tt_private.blocks where member_id=owner_id order by start;
+  update tt_private.logs l set block_id=shared.id from tt_private.blocks personal, tt_private.blocks shared
+    where personal.id=l.block_id and shared.start=personal.start and shared.id>last_personal_id;
+  delete from tt_private.blocks where id<=last_personal_id;
+  alter table tt_private.blocks drop column member_id;
+
   foreach rule slice 1 in array array[
     array[
       $rule$into blocks from tt_private.blocks bb where bb.member_id=m.id;$rule$,

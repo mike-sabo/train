@@ -150,7 +150,7 @@ function App() {
   useEffect(() => {
     setDraft({});
     setDirty(false);
-  }, [selected, block?.id, log, data.me.id, preview]);
+  }, [selected, block?.id, log?.revision, data.me.id, preview]);
   const historyContext = `${data.me.id}:${selected}:${block?.id}:${preview}`;
   useEffect(() => {
     let active = true;
@@ -270,7 +270,7 @@ function App() {
           date: selected,
           body: entries,
           completed: Number(completed),
-          revision: 1,
+          revision: (log?.revision ?? 0) + 1,
         },
       ]);
       setNotice("Preview only. Sign in to save your progress.");

@@ -720,6 +720,11 @@ test("member responses reveal group completion without other members' private lo
     owner,
   );
   const jason = await login("jason@example.com");
+  await request(
+    "/blocks",
+    { planKey: "three-day-foundation@1", start: date, weeks: 8 },
+    jason,
+  );
   const state = (await request("/state?week=" + date, undefined, jason)).data;
   assert.deepEqual(state.logs[0], {
     member_id: initial.me.id,
@@ -744,10 +749,12 @@ test("member responses reveal group completion without other members' private lo
     owner,
   );
   const friend = await login("friend@example.com");
-  assert.ok(
-    !(await request("/state", undefined, friend)).data.members.some(
-      (m) => m.id === id,
-    ),
+  const friendState = (await request("/state", undefined, friend)).data;
+  assert.ok(!friendState.members.some((m) => m.id === id));
+  assert.deepEqual(friendState.blocks, []);
+  assert.deepEqual(
+    friendState.groupBlocks.map((b) => b.member_id),
+    [initial.me.id],
   );
 });
 

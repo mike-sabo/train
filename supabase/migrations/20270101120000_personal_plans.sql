@@ -9,6 +9,10 @@ update tt_private.logs l set block_id=copy.id from tt_private.blocks shared, tt_
   where shared.id=l.block_id and copy.start=shared.start and copy.member_id=l.member_id and copy.id<>shared.id;
 alter table tt_private.blocks alter column member_id set not null;
 create index blocks_member_start_idx on tt_private.blocks(member_id,start);
+-- Reject a workout linked to someone else's block, including a save already running during this migration.
+alter table tt_private.blocks add constraint blocks_id_member_key unique (id,member_id);
+alter table tt_private.logs add constraint logs_member_block_fkey
+  foreign key (block_id,member_id) references tt_private.blocks(id,member_id);
 
 do $migration$
 declare

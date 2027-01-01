@@ -1,3 +1,4 @@
+-- Do not run after 20270101120000_personal_plans: this expects one shared schedule.
 -- Activate Wednesday's machines from November 11 while preserving earlier workouts.
 BEGIN;
 SELECT pg_advisory_xact_lock(27417017);

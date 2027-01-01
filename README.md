@@ -50,7 +50,7 @@ Mike is the only admin. A database constraint prevents a second admin account, a
 
 The Group tab shows **Revoke invitation** for pending invitations and **Remove member** for accepted accounts. Confirmation immediately invalidates that person's sessions and unused codes. Removed people cannot request new codes or read or write private app data. Their existing workout history remains in the database, visible only to the admin while their access is revoked. **Invite again** restores the same account and history after a fresh email sign-in; old codes and sessions stay invalid. Mike's admin account cannot be removed through the app.
 
-Authorization is enforced by the server, including direct API calls. Member responses contain only their own detailed logs plus other active members' completion status. The local preview uses illustrative accounts and does not grant real account access.
+Authorization is enforced by the server, including direct API calls. Member responses contain only their own detailed logs plus other active members' completion status and that week's plan and block dates. The local preview uses illustrative accounts and does not grant real account access.
 
 ## Plans and history
 
@@ -110,7 +110,7 @@ Logging tests cover earlier dates, completed exercises, independent members and 
 Hosted tests additionally exercise PostgreSQL migrations, denied direct database access, CORS, bearer sessions, persisted failed-code limits, delayed-email revocation races, simultaneous writes, member privacy, and client session storage.
 
 
-Foundation version 6 adds Shoulder Press Machine (3 × 8–12) and Pectoral Fly Machine (3 × 10–15) on Wednesday only. New exercises start blank and use their own history. The signed-out preview uses version 6. After publishing, run `supabase/operations/activate_foundation_v6.sql` once to add and activate the plan for the existing block from November 11, 2026. Earlier dates keep version 5; saved sets from November 11 onward are preserved, and Wednesday completion is cleared for the new exercises. Refresh open pages afterward. This operation is transactional and was safe to repeat until members got their own schedules in `20270101120000_personal_plans.sql`; do not run it after that migration.
+Foundation version 6 adds Shoulder Press Machine (3 × 8–12) and Pectoral Fly Machine (3 × 10–15) on Wednesday only. New exercises start blank and use their own history. The signed-out preview uses version 6. The one-time `supabase/operations/activate_foundation_v6.sql` operation activates it for the shared block from November 11, 2026. Like the version 5 operation, it expects one shared schedule, so do not run it after `20270101120000_personal_plans.sql`; members switch plans from the Plan tab instead.
 
 `plans/free-weight-v1.json` is a separate eight-week routine for the next block: more dumbbell work, a plate-loaded leg press, and three sets of 8–12 throughout. The plate-loaded exercises have their own IDs, so weights from the old leg press do not carry over. Import it on the hosted Plan tab to let members see its exercises, sets, and reps; videos and swaps appear once a member schedules it. Their workouts do not change until then.
 
